@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+*.env
+!.env.example
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Local runtime / vector / upload data
+backend/data/
+qdrant_storage/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

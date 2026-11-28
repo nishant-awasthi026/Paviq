@@ -1,0 +1,509 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>paviq Your Knowledge, Instantly Answerable</title>
+  <link rel="icon" type="image/jpeg" href="/static/favicon.jpg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ═══════════════════════════════════════════════
+       AUTH VIEW
+  ═══════════════════════════════════════════════ -->
+  <section id="auth-view" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <a href="/" title="Back to Paviq Home">
+          <img src="/static/logo-nav.jpg" alt="paviq" class="auth-nav-logo" />
+        </a>
+        <p class="auth-subtitle muted">Upload your docs. Get a snippet. Ship an AI assistant today.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tab-login-btn"  class="auth-tab active" type="button">Sign In</button>
+        <button id="tab-signup-btn" class="auth-tab"        type="button">Create Account</button>
+      </div>
+
+      <!-- Login -->
+      <form id="login-form" class="form-stack">
+        <label>
+          <span>Email address</span>
+          <input type="email" id="login-email" required placeholder="you@company.com" autocomplete="email" />
+        </label>
+        <label>
+          <span>Password</span>
+          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn btn-primary full-width" style="margin-top:4px">Sign in to Workspace</button>
+      </form>
+
+      <!-- Sign-up -->
+      <form id="signup-form" class="form-stack hidden">
+        <div class="grid-2">
+          <label>
+            <span>Name <span style="color:var(--text-4)">*</span></span>
+            <input type="text" id="signup-name" required placeholder="Nishant" />
+          </label>
+          <label>
+            <span>Country <span style="color:var(--text-4)">*</span></span>
+            <input type="text" id="signup-country" required placeholder="India" />
+          </label>
+        </div>
+        <label>
+          <span>Email address</span>
+          <input type="email" id="signup-email" required placeholder="you@company.com" />
+        </label>
+        <label>
+          <span>Password <span style="color:var(--text-4)">(min 6 chars)</span></span>
+          <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" />
+        </label>
+        <div class="grid-2">
+          <label>
+            <span>Business name <span style="color:var(--text-4)">(optional)</span></span>
+            <input type="text" id="signup-business-name" placeholder="Acme SaaS" />
+          </label>
+          <label>
+            <span>Business niche <span style="color:var(--text-4)">(optional)</span></span>
+            <input type="text" id="signup-business-niche" placeholder="Customer Support" />
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary full-width" style="margin-top:4px">Create Account</button>
+      </form>
+
+      <div style="text-align:center; margin-top:18px;">
+        <a href="/" class="muted small-text" style="text-decoration:none;">← Back to home</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════
+       APP VIEW
+  ═══════════════════════════════════════════════ -->
+  <div id="app-view" class="app-shell hidden">
+
+    <!-- TOP NAVBAR -->
+    <header class="top-navbar">
+      <div class="navbar-inner">
+        <a href="/" class="navbar-brand" title="Paviq Home">
+          <img src="/static/logo-nav.jpg" alt="paviq" class="navbar-logo" />
+        </a>
+
+        <nav class="nav-pills" aria-label="Primary navigation">
+          <button class="nav-item active" data-tab="kb"     type="button">Knowledge Base</button>
+          <button class="nav-item"        data-tab="config" type="button">Configure</button>
+          <button class="nav-item"        data-tab="chat"   type="button">Try It Live</button>
+        </nav>
+
+        <div class="navbar-user">
+          <div class="user-pill">
+            <div id="user-avatar" class="user-avatar">U</div>
+            <div class="user-info">
+              <div class="user-name-row">
+                <span id="user-name"   class="user-name">User</span>
+                <span id="user-tenant" class="user-tenant">workspace</span>
+              </div>
+              <div id="user-email" class="user-email">user@example.com</div>
+            </div>
+          </div>
+          <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Log out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+
+      <!-- ════════════════════════════════════════
+           KNOWLEDGE BASE TAB
+      ════════════════════════════════════════ -->
+      <section id="panel-kb" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">01 / Knowledge Base</span>
+            <h2>Your Knowledge, Organised</h2>
+            <p class="muted">Upload documents, paste policies, drop FAQs paviq turns them into instant answers your visitors can trust.</p>
+          </div>
+          <div class="header-actions">
+            <button id="kb-refresh-btn"  class="btn btn-secondary" type="button">Refresh</button>
+            <button id="kb-reindex-btn"  class="btn btn-primary"   type="button">Reindex KB</button>
+          </div>
+        </div>
+
+        <!-- KPI strip -->
+        <div class="bento-stats">
+          <div class="bento-stat-card">
+            <span class="stat-label">Documents</span>
+            <span id="kpi-docs-count"    class="stat-value">0</span>
+          </div>
+          <div class="bento-stat-card">
+            <span class="stat-label">Folders</span>
+            <span id="kpi-folders-count" class="stat-value">0</span>
+          </div>
+          <div class="bento-stat-card">
+            <span class="stat-label">Chunker</span>
+            <span id="kpi-chunker"       class="stat-value accent-text">recursive</span>
+          </div>
+          <div class="bento-stat-card">
+            <span class="stat-label">Embedding Model</span>
+            <span id="kpi-embedding"     class="stat-value">all-MiniLM-L6-v2</span>
+          </div>
+        </div>
+
+        <!-- Bento grid -->
+        <div class="bento-grid">
+
+          <!-- Folders -->
+          <div class="bento-card span-4">
+            <div class="card-header">
+              <span class="card-eyebrow">Directory</span>
+              <h3>Folders</h3>
+            </div>
+            <form id="create-folder-form" class="inline-form">
+              <input type="text" id="new-folder-input" placeholder="e.g. docs/policies" required />
+              <button type="submit" class="btn btn-secondary">Create</button>
+            </form>
+            <div class="folder-filter-bar">
+              <button id="folder-all-btn" class="folder-chip active" type="button">All Folders</button>
+            </div>
+            <ul id="folder-list" class="folder-list"></ul>
+          </div>
+
+          <!-- Upload Files -->
+          <div class="bento-card span-4">
+            <div class="card-header">
+              <span class="card-eyebrow">File Ingestion</span>
+              <h3>Upload &amp; Upsert Files</h3>
+            </div>
+            <form id="upload-file-form" class="form-stack">
+              <label>
+                <span>Files (.txt, .md, .pdf, .docx)</span>
+                <input type="file" id="upload-files-input" multiple required />
+              </label>
+              <div class="grid-2">
+                <label>
+                  <span>Folder path</span>
+                  <input type="text" id="upload-folder-input" placeholder="e.g. demo" />
+                </label>
+                <label>
+                  <span>Tags (comma-separated)</span>
+                  <input type="text" id="upload-tags-input" placeholder="faq, billing" />
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary full-width" id="upload-submit-btn">Upload &amp; Upsert</button>
+            </form>
+
+            <!-- Upload progress indicator (hidden by default) -->
+            <div id="upload-progress" class="upload-progress hidden">
+              <div class="upload-progress-bar-track">
+                <div id="upload-progress-bar" class="upload-progress-bar"></div>
+              </div>
+              <div class="upload-progress-meta">
+                <span id="upload-status-text">Uploading…</span>
+                <span id="upload-timer" class="upload-timer">0s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dump Text -->
+          <div class="bento-card span-4">
+            <div class="card-header">
+              <span class="card-eyebrow">Quick Note</span>
+              <h3>Dump Knowledge Text</h3>
+            </div>
+            <form id="dump-text-form" class="form-stack">
+              <label>
+                <span>Title</span>
+                <input type="text" id="dump-title-input" placeholder="Refund Policy" required />
+              </label>
+              <div class="grid-2">
+                <label>
+                  <span>Folder path</span>
+                  <input type="text" id="dump-folder-input" placeholder="support/faq" />
+                </label>
+                <label>
+                  <span>Tags</span>
+                  <input type="text" id="dump-tags-input" placeholder="billing, policy" />
+                </label>
+              </div>
+              <label>
+                <span>Content</span>
+                <textarea id="dump-content-input" rows="3" required placeholder="Paste knowledge text here..."></textarea>
+              </label>
+              <button type="submit" class="btn btn-secondary full-width">Save Text Dump</button>
+            </form>
+          </div>
+
+          <!-- Documents library -->
+          <div id="docs-bento-card" class="bento-card span-12">
+            <div class="card-header row-between">
+              <div>
+                <span class="card-eyebrow">Indexed Knowledge</span>
+                <h3>Documents (<span id="docs-count">0</span>)</h3>
+              </div>
+              <div class="inline-form compact">
+                <input type="text" id="docs-tag-filter" placeholder="Filter by tag…" />
+                <button id="docs-filter-btn" class="btn btn-secondary" type="button">Filter</button>
+              </div>
+            </div>
+            <div id="documents-list" class="documents-list"></div>
+          </div>
+
+          <!-- Chunk inspector (hidden by default) -->
+          <div id="doc-inspector" class="bento-card span-5 hidden">
+            <div class="card-header row-between">
+              <div>
+                <span class="card-eyebrow">Vector Chunks</span>
+                <h3 id="inspector-title">Document Details</h3>
+                <p id="inspector-meta" class="muted small-text"></p>
+              </div>
+              <button id="inspector-close-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
+            </div>
+            <div id="inspector-chunks" class="chunks-list"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════
+           CONFIG TAB
+      ════════════════════════════════════════ -->
+      <section id="panel-config" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">02 / Pipeline Configuration</span>
+            <h2>Make It Yours</h2>
+            <p class="muted">Control how paviq reads, retrieves, and responds without touching a single line of AI code.</p>
+          </div>
+          <div class="header-actions">
+            <button id="config-reload-btn" class="btn btn-secondary" type="button">Reload</button>
+            <button id="config-save-btn"   class="btn btn-primary"   type="button">Save Config</button>
+          </div>
+        </div>
+
+        <form id="rag-config-form" class="bento-grid">
+
+          <!-- Chunking -->
+          <div class="bento-card span-6">
+            <div class="card-header">
+              <span class="card-eyebrow">Step 01</span>
+              <h3>How Should It Split Your Docs?</h3>
+            </div>
+            <div class="form-stack">
+              <label>
+                <span>Strategy</span>
+                <select id="cfg-chunk-strategy">
+                  <option value="fixed">Fixed-Size</option>
+                  <option value="recursive">Recursive Character</option>
+                  <option value="semantic">Semantic</option>
+                  <option value="late">Late Chunking</option>
+                  <option value="agentic">Agentic (Groq LLM)</option>
+                </select>
+              </label>
+              <div class="grid-2" id="chunk-size-group">
+                <label>
+                  <span>Chunk size</span>
+                  <input type="number" id="cfg-chunk-size" min="50" max="8000" value="500" />
+                </label>
+                <label>
+                  <span>Chunk overlap</span>
+                  <input type="number" id="cfg-chunk-overlap" min="0" max="2000" value="50" />
+                </label>
+              </div>
+              <div class="grid-2" id="chunk-minmax-group">
+                <label>
+                  <span>Min chunk size (semantic)</span>
+                  <input type="number" id="cfg-min-chunk-size" min="20" max="4000" value="100" />
+                </label>
+                <label>
+                  <span>Max chunk size</span>
+                  <input type="number" id="cfg-max-chunk-size" min="50" max="8000" value="1000" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Embedding & LLM -->
+          <div class="bento-card span-6">
+            <div class="card-header">
+              <span class="card-eyebrow">Step 02</span>
+              <h3>How Should It Understand Language?</h3>
+            </div>
+            <div class="form-stack">
+              <label>
+                <span>Embedding model</span>
+                <select id="cfg-embedding-model"></select>
+              </label>
+              <label>
+                <span>Groq LLM model</span>
+                <input type="text" id="cfg-llm-model" value="qwen/qwen3.8-27b" />
+              </label>
+              <div class="grid-2">
+                <label>
+                  <span>Temperature (0 – 2)</span>
+                  <input type="number" id="cfg-temperature" step="0.1" min="0" max="2" value="0.3" />
+                </label>
+                <label>
+                  <span>Max tokens (64 – 8192)</span>
+                  <input type="number" id="cfg-max-tokens" min="64" max="8192" value="1024" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Retrieval -->
+          <div class="bento-card span-5">
+            <div class="card-header">
+              <span class="card-eyebrow">Step 03</span>
+              <h3>How Deep Should It Search?</h3>
+            </div>
+            <div class="form-stack">
+              <label>
+                <span>Strategy</span>
+                <select id="cfg-retrieval-strategy">
+                  <option value="top_k">top_k</option>
+                  <option value="top_p">top_p (Nucleus)</option>
+                  <option value="both">both (top_p capped at top_k)</option>
+                </select>
+              </label>
+              <div class="grid-2">
+                <label id="cfg-topk-wrap">
+                  <span>Top K</span>
+                  <input type="number" id="cfg-top-k" min="1" max="100" value="5" />
+                </label>
+                <label id="cfg-topp-wrap">
+                  <span>Top P (0.01 – 1.0)</span>
+                  <input type="number" id="cfg-top-p" step="0.05" min="0.01" max="1" value="0.85" />
+                </label>
+              </div>
+              <div class="grid-2">
+                <label>
+                  <span>Max candidates</span>
+                  <input type="number" id="cfg-max-candidates" min="1" max="500" value="50" />
+                </label>
+                <label>
+                  <span>Score threshold</span>
+                  <input type="number" id="cfg-score-threshold" step="0.05" min="0" max="1" placeholder="e.g. 0.25" />
+                </label>
+              </div>
+              <div class="checkbox-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="cfg-deduplicate" checked />
+                  <span>Deduplicate chunks</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="cfg-include-subfolders" checked />
+                  <span>Include subfolders</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- System Prompt -->
+          <div class="bento-card span-7">
+            <div class="card-header row-between">
+              <div>
+                <span class="card-eyebrow">Step 04</span>
+                <h3>Who Should It Sound Like?</h3>
+              </div>
+              <button id="auto-gen-prompt-btn" class="btn btn-secondary btn-sm" type="button">Auto-Generate from KB</button>
+            </div>
+            <div class="form-stack">
+              <div class="grid-2">
+                <label>
+                  <span>Mode</span>
+                  <select id="cfg-prompt-mode">
+                    <option value="auto">auto (KB-grounded)</option>
+                    <option value="custom">custom</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Tone *</span>
+                  <input type="text" id="cfg-prompt-tone" required value="professional" placeholder="professional, friendly…" />
+                </label>
+              </div>
+              <div class="grid-2">
+                <label>
+                  <span>Assistant name *</span>
+                  <input type="text" id="cfg-prompt-name" required value="PAVIQ Assistant" />
+                </label>
+                <label>
+                  <span>Role *</span>
+                  <input type="text" id="cfg-prompt-role" required value="Knowledge Base Assistant" />
+                </label>
+              </div>
+              <label>
+                <span>Custom instructions</span>
+                <textarea id="cfg-prompt-instructions" rows="2" placeholder="e.g. Strictly follow faithfulness to the provided context…"></textarea>
+              </label>
+              <label>
+                <span>Resolved system prompt preview</span>
+                <textarea id="cfg-resolved-prompt" rows="4" readonly class="readonly-box"></textarea>
+              </label>
+            </div>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- ════════════════════════════════════════
+           CHAT TAB
+      ════════════════════════════════════════ -->
+      <section id="panel-chat" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">03 / Live Playground</span>
+            <h2>See It Think</h2>
+            <p class="muted">Ask anything against your live knowledge base and watch paviq answer in real time the same experience your end users will get.</p>
+          </div>
+          <div class="header-actions">
+            <label class="checkbox-label stream-pill">
+              <input type="checkbox" id="chat-stream-toggle" checked />
+              <span>Stream (SSE)</span>
+            </label>
+            <button id="chat-clear-btn" class="btn btn-secondary" type="button">Clear Chat</button>
+          </div>
+        </div>
+
+        <div class="bento-grid chat-bento">
+
+          <!-- Chat window -->
+          <div class="bento-card span-8 chat-main">
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-empty muted">
+                Your AI assistant is ready.<br/>Ask it anything it only knows what you've uploaded.
+              </div>
+            </div>
+            <form id="chat-form" class="chat-input-bar">
+              <div class="chat-filters">
+                <input type="text" id="chat-folder-filter" placeholder="Folder filter (optional)" />
+                <input type="text" id="chat-tags-filter"   placeholder="Tag filter e.g. demo, api" />
+              </div>
+              <div class="chat-send-row">
+                <input type="text" id="chat-input" placeholder="Ask something about your knowledge base…" required />
+                <button id="chat-send-btn" type="submit" class="btn btn-primary">Send</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Retrieved context -->
+          <aside class="bento-card span-4 chat-sources-panel">
+            <div class="card-header">
+              <span class="card-eyebrow">Source Tracing</span>
+              <h3>Where Did That Come From?</h3>
+            </div>
+            <div id="chat-sources" class="sources-list">
+              <p class="muted small-text">Every answer will be traced back to the exact document it came from.</p>
+            </div>
+          </aside>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
