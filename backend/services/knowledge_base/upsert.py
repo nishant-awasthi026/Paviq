@@ -88,6 +88,9 @@ def _parse_folder_hierarchy(folder_path: str = "") -> Dict[str, Any]:
     return {
         "folder_path": "/".join(parts),
         "folder_parts": parts,
+        # Every prefix of the path ("hr", "hr/policies", ...), so a folder filter can
+        # match the folder and everything below it without catching same-named folders elsewhere.
+        "folder_ancestors": ["/".join(parts[: i + 1]) for i in range(len(parts))],
         "root_folder": parts[0] if parts else "",
         "parent_folder": parts[-2] if len(parts) >= 2 else "",
         "folder_depth": len(parts),
@@ -124,11 +127,10 @@ def _build_filter(
     if folder_path:
         hierarchy = _parse_folder_hierarchy(folder_path)
         if include_subfolders and hierarchy["folder_parts"]:
-            # Match any point whose folder_parts contains the target folder segment
             conditions.append(
                 models.FieldCondition(
-                    key="folder_parts",
-                    match=models.MatchValue(value=hierarchy["folder_parts"][-1]),
+                    key="folder_ancestors",
+                    match=models.MatchValue(value=hierarchy["folder_path"]),
                 )
             )
         else:
@@ -223,7 +225,10 @@ def upsert_text_dumps(
     custom_metadata: Optional[Dict[str, Any]] = None,
     batch_size: int = 100,
 ) -> Dict[str, Any]:
-    """Bulk-upsert raw text dumps or dict records ({text, doc_id, folder_path, tags, metadata})."""
+    """Bulk-upsert raw text dumps or dict records ({text, doc_id, folder_path, tags, metadata}).
+
+    Sending a doc_id that is already stored replaces that document's chunks.
+    """
     total_points = 0
     doc_ids: List[str] = []
 
@@ -254,6 +259,10 @@ def upsert_text_dumps(
             custom_metadata=item_meta,
             source_type="text_dump",
         )
+        # Replace what was stored for this doc_id instead of adding to it: if the text now makes
+        # fewer chunks (say, after a chunking change), the extra old chunks would stay searchable.
+        # Deleting after embedding means a failed embed leaves the old version in place.
+        delete_file(client, collection_name, doc_id=item_doc_id)
         total_points += upsert_points(client, collection_name, points, batch_size=batch_size)
         doc_ids.append(item_doc_id)
 
@@ -434,6 +443,51 @@ def delete_file(
             filter=_build_filter(doc_id=doc_id, file_path=file_path)
         ),
     )
+
+
+def backfill_folder_ancestors(
+    client: Optional[Any],
+    collection_name: str,
+    page_size: int = 256,
+) -> int:
+    """Add folder_ancestors to points stored before that field existed. Returns how many were updated.
+
+    Folder filters with include_subfolders match on folder_ancestors, so points without it are
+    invisible to them. Safe to re-run: once every point has the field, it finds nothing to do.
+    """
+    models = _qdrant_models()
+    qdrant = _resolve_client(client)
+    # Points that sit in a folder (folder_parts not empty) but have no folder_ancestors yet
+    missing_filter = models.Filter(
+        must=[models.IsEmptyCondition(is_empty=models.PayloadField(key="folder_ancestors"))],
+        must_not=[models.IsEmptyCondition(is_empty=models.PayloadField(key="folder_parts"))],
+    )
+
+    # Collect first, then update, so set_payload doesn't shift the pages being scrolled
+    ids_by_folder: Dict[str, List[Any]] = {}
+    offset = None
+    while True:
+        page, offset = qdrant.scroll(
+            collection_name=collection_name,
+            scroll_filter=missing_filter,
+            limit=page_size,
+            offset=offset,
+            with_payload=["folder_path"],
+            with_vectors=False,
+        )
+        for point in page:
+            folder_path = (point.payload or {}).get("folder_path", "")
+            ids_by_folder.setdefault(folder_path, []).append(point.id)
+        if offset is None:
+            break
+
+    for folder_path, point_ids in ids_by_folder.items():
+        qdrant.set_payload(
+            collection_name=collection_name,
+            payload={"folder_ancestors": _parse_folder_hierarchy(folder_path)["folder_ancestors"]},
+            points=point_ids,
+        )
+    return sum(len(ids) for ids in ids_by_folder.values())
 
 
 def delete_folder(

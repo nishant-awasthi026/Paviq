@@ -3,80 +3,121 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>paviq Your Knowledge, Instantly Answerable</title>
-  <link rel="icon" type="image/jpeg" href="/static/favicon.jpg" />
+  <title>Paviq Studio</title>
+  <link rel="icon" type="image/png" href="/static/logo-mark.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/tokens.css" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <!-- Icon sprite (same stroke style as the landing page) -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 20 12z"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.75 5.7 3.75 9S14.5 18.3 12 21c-2.5-2.7-3.75-5.7-3.75-9S9.5 5.7 12 3z"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
   <!-- ═══════════════════════════════════════════════
-       AUTH VIEW
+       AUTH VIEW (split: form | product context)
   ═══════════════════════════════════════════════ -->
-  <section id="auth-view" class="auth-shell">
-    <div class="auth-card">
-      <div class="auth-brand">
-        <a href="/" title="Back to Paviq Home">
-          <img src="/static/logo-nav.jpg" alt="paviq" class="auth-nav-logo" />
+  <section id="auth-view" class="auth-shell" aria-labelledby="auth-title">
+    <div class="auth-pane">
+      <div class="auth-inner">
+        <a href="/" class="auth-logo" aria-label="Paviq home">
+          <img src="/static/logo-lockup.png" alt="Paviq" width="84" height="30" />
         </a>
-        <p class="auth-subtitle muted">Upload your docs. Get a snippet. Ship an AI assistant today.</p>
-      </div>
 
-      <div class="auth-tabs" role="tablist">
-        <button id="tab-login-btn"  class="auth-tab active" type="button">Sign In</button>
-        <button id="tab-signup-btn" class="auth-tab"        type="button">Create Account</button>
-      </div>
+        <h1 id="auth-title" class="auth-title">Welcome to Paviq</h1>
+        <p class="auth-subtitle">Sign in to your workspace, or create one to start building your assistant.</p>
 
-      <!-- Login -->
-      <form id="login-form" class="form-stack">
-        <label>
-          <span>Email address</span>
-          <input type="email" id="login-email" required placeholder="you@company.com" autocomplete="email" />
-        </label>
-        <label>
-          <span>Password</span>
-          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
-        </label>
-        <button type="submit" class="btn btn-primary full-width" style="margin-top:4px">Sign in to Workspace</button>
-      </form>
-
-      <!-- Sign-up -->
-      <form id="signup-form" class="form-stack hidden">
-        <div class="grid-2">
-          <label>
-            <span>Name <span style="color:var(--text-4)">*</span></span>
-            <input type="text" id="signup-name" required placeholder="Nishant" />
-          </label>
-          <label>
-            <span>Country <span style="color:var(--text-4)">*</span></span>
-            <input type="text" id="signup-country" required placeholder="India" />
-          </label>
+        <div class="auth-tabs" role="tablist" aria-label="Account">
+          <button id="tab-login-btn"  class="auth-tab active" type="button" role="tab" aria-selected="true"  aria-controls="login-form">Sign in</button>
+          <button id="tab-signup-btn" class="auth-tab"        type="button" role="tab" aria-selected="false" aria-controls="signup-form">Create account</button>
         </div>
-        <label>
-          <span>Email address</span>
-          <input type="email" id="signup-email" required placeholder="you@company.com" />
-        </label>
-        <label>
-          <span>Password <span style="color:var(--text-4)">(min 6 chars)</span></span>
-          <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" />
-        </label>
-        <div class="grid-2">
-          <label>
-            <span>Business name <span style="color:var(--text-4)">(optional)</span></span>
-            <input type="text" id="signup-business-name" placeholder="Acme SaaS" />
-          </label>
-          <label>
-            <span>Business niche <span style="color:var(--text-4)">(optional)</span></span>
-            <input type="text" id="signup-business-niche" placeholder="Customer Support" />
-          </label>
-        </div>
-        <button type="submit" class="btn btn-primary full-width" style="margin-top:4px">Create Account</button>
-      </form>
 
-      <div style="text-align:center; margin-top:18px;">
-        <a href="/" class="muted small-text" style="text-decoration:none;">← Back to home</a>
+        <!-- Sign in -->
+        <form id="login-form" class="form-stack" role="tabpanel" aria-labelledby="tab-login-btn">
+          <label class="field">
+            <span class="field-label">Work email</span>
+            <input type="email" id="login-email" required placeholder="you@company.com" autocomplete="email" />
+          </label>
+          <label class="field">
+            <span class="field-label">Password</span>
+            <input type="password" id="login-password" required autocomplete="current-password" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        </form>
+
+        <!-- Create account -->
+        <form id="signup-form" class="form-stack hidden" role="tabpanel" aria-labelledby="tab-signup-btn">
+          <div class="grid-2">
+            <label class="field">
+              <span class="field-label">Name</span>
+              <input type="text" id="signup-name" required autocomplete="name" />
+            </label>
+            <label class="field">
+              <span class="field-label">Country</span>
+              <input type="text" id="signup-country" required autocomplete="country-name" />
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">Work email</span>
+            <input type="email" id="signup-email" required placeholder="you@company.com" autocomplete="email" />
+          </label>
+          <label class="field">
+            <span class="field-label">Password <span class="field-hint">At least 6 characters</span></span>
+            <input type="password" id="signup-password" required minlength="6" autocomplete="new-password" />
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span class="field-label">Company <span class="field-hint">Optional</span></span>
+              <input type="text" id="signup-business-name" placeholder="Acme Inc." autocomplete="organization" />
+            </label>
+            <label class="field">
+              <span class="field-label">Industry <span class="field-hint">Optional</span></span>
+              <input type="text" id="signup-business-niche" placeholder="Customer support" />
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Create account</button>
+        </form>
+
+        <a href="/" class="auth-back"><svg class="icon-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>Back to home</a>
       </div>
     </div>
+
+    <aside class="auth-aside" aria-label="What you can do in Paviq">
+      <div class="auth-aside-inner">
+        <p class="eyebrow">Paviq Studio</p>
+        <h2 class="auth-aside-title">Answers from your documents, and nothing else.</h2>
+        <ol class="auth-steps">
+          <li><span class="step-num">1</span><div><strong>Build your knowledge base</strong><span>Upload PDFs, Word, Excel, PowerPoint, Markdown or text, then organise them in folders and tags.</span></div></li>
+          <li><span class="step-num">2</span><div><strong>Configure retrieval</strong><span>Pick a chunking strategy, embedding model and system prompt.</span></div></li>
+          <li><span class="step-num">3</span><div><strong>Test it in the playground</strong><span>Ask real questions and check which passages each answer used.</span></div></li>
+        </ol>
+        <div class="auth-preview" aria-hidden="true">
+          <div class="chat-bubble user"><div class="chat-bubble-text">How many days of annual leave do I get?</div></div>
+          <div class="chat-bubble assistant"><div class="chat-bubble-text">Full-time employees get 25 days of annual leave, plus public holidays.</div><div class="chat-bubble-meta">Source: employee-handbook.pdf</div></div>
+        </div>
+      </div>
+    </aside>
   </section>
 
   <!-- ═══════════════════════════════════════════════
@@ -84,420 +125,667 @@
   ═══════════════════════════════════════════════ -->
   <div id="app-view" class="app-shell hidden">
 
-    <!-- TOP NAVBAR -->
-    <header class="top-navbar">
-      <div class="navbar-inner">
-        <a href="/" class="navbar-brand" title="Paviq Home">
-          <img src="/static/logo-nav.jpg" alt="paviq" class="navbar-logo" />
+    <!-- SIDEBAR (drawer below 900px) -->
+    <aside id="sidebar" class="sidebar" aria-label="Studio navigation">
+      <div class="sidebar-head">
+        <img src="/static/logo-mark.png" alt="" class="sidebar-mark" width="28" height="28" />
+        <div class="sidebar-workspace">
+          <span id="workspace-name" class="workspace-name">Workspace</span>
+          <span class="workspace-sub">Paviq Studio</span>
+        </div>
+        <button class="icon-btn sidebar-close" type="button" aria-label="Close navigation" data-sidebar-close>
+          <svg aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary">
+        <span class="nav-group-label" id="nav-build">Build</span>
+        <div role="group" aria-labelledby="nav-build">
+          <button class="nav-item active" data-tab="kb" type="button" aria-current="page">
+            <svg aria-hidden="true"><use href="#i-folder"/></svg>Knowledge Base
+          </button>
+          <button class="nav-item" data-tab="config" type="button">
+            <svg aria-hidden="true"><use href="#i-sliders"/></svg>Configuration
+          </button>
+        </div>
+        <span class="nav-group-label" id="nav-test">Test</span>
+        <div role="group" aria-labelledby="nav-test">
+          <button class="nav-item" data-tab="chat" type="button">
+            <svg aria-hidden="true"><use href="#i-chat"/></svg>Playground
+          </button>
+        </div>
+        <span class="nav-group-label" id="nav-ship">Ship</span>
+        <div role="group" aria-labelledby="nav-ship">
+          <button class="nav-item" data-tab="embed" type="button">
+            <svg aria-hidden="true"><use href="#i-code"/></svg>Embed
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <a href="/docs" class="sidebar-link" target="_blank" rel="noopener">
+          <svg aria-hidden="true"><use href="#i-book"/></svg>API reference
         </a>
-
-        <nav class="nav-pills" aria-label="Primary navigation">
-          <button class="nav-item active" data-tab="kb"     type="button">Knowledge Base</button>
-          <button class="nav-item"        data-tab="config" type="button">Configure</button>
-          <button class="nav-item"        data-tab="chat"   type="button">Try It Live</button>
-        </nav>
-
-        <div class="navbar-user">
-          <div class="user-pill">
-            <div id="user-avatar" class="user-avatar">U</div>
-            <div class="user-info">
-              <div class="user-name-row">
-                <span id="user-name"   class="user-name">User</span>
-                <span id="user-tenant" class="user-tenant">workspace</span>
-              </div>
-              <div id="user-email" class="user-email">user@example.com</div>
-            </div>
+        <div class="account">
+          <div id="user-avatar" class="user-avatar" aria-hidden="true">U</div>
+          <div class="account-info">
+            <span id="user-name" class="user-name">User</span>
+            <span id="user-email" class="user-email">user@example.com</span>
+            <span id="user-tenant" class="user-tenant">workspace</span>
           </div>
-          <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Log out</button>
+          <button id="logout-btn" class="icon-btn" type="button" aria-label="Log out" title="Log out">
+            <svg aria-hidden="true"><use href="#i-logout"/></svg>
+          </button>
         </div>
       </div>
-    </header>
+    </aside>
+    <div id="sidebar-scrim" class="sidebar-scrim" data-sidebar-close></div>
 
-    <main class="main-container">
+    <main class="workspace" id="main">
 
       <!-- ════════════════════════════════════════
-           KNOWLEDGE BASE TAB
+           KNOWLEDGE BASE
       ════════════════════════════════════════ -->
-      <section id="panel-kb" class="tab-panel">
-        <div class="page-header">
-          <div>
-            <span class="eyebrow">01 / Knowledge Base</span>
-            <h2>Your Knowledge, Organised</h2>
-            <p class="muted">Upload documents, paste policies, drop FAQs paviq turns them into instant answers your visitors can trust.</p>
+      <section id="panel-kb" class="tab-panel" aria-labelledby="kb-title">
+        <header class="topbar">
+          <button class="icon-btn sidebar-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#i-menu"/></svg>
+          </button>
+          <div class="topbar-text">
+            <h1 id="kb-title" class="page-title" tabindex="-1">Knowledge Base</h1>
+            <p class="page-desc">The documents your assistant answers from, organised in folders and tags.</p>
           </div>
-          <div class="header-actions">
-            <button id="kb-refresh-btn"  class="btn btn-secondary" type="button">Refresh</button>
-            <button id="kb-reindex-btn"  class="btn btn-primary"   type="button">Reindex KB</button>
+          <div class="topbar-actions">
+            <button id="kb-refresh-btn" class="btn btn-ghost" type="button"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+            <button id="kb-reindex-btn" class="btn btn-secondary" type="button" title="Re-chunk and re-embed every document with the current configuration">Reindex all</button>
+            <button id="kb-upload-jump" class="btn btn-primary" type="button"><svg aria-hidden="true"><use href="#i-upload"/></svg>Upload files</button>
           </div>
-        </div>
+        </header>
 
-        <!-- KPI strip -->
-        <div class="bento-stats">
-          <div class="bento-stat-card">
-            <span class="stat-label">Documents</span>
-            <span id="kpi-docs-count"    class="stat-value">0</span>
-          </div>
-          <div class="bento-stat-card">
-            <span class="stat-label">Folders</span>
-            <span id="kpi-folders-count" class="stat-value">0</span>
-          </div>
-          <div class="bento-stat-card">
-            <span class="stat-label">Chunker</span>
-            <span id="kpi-chunker"       class="stat-value accent-text">recursive</span>
-          </div>
-          <div class="bento-stat-card">
-            <span class="stat-label">Embedding Model</span>
-            <span id="kpi-embedding"     class="stat-value">all-MiniLM-L6-v2</span>
-          </div>
-        </div>
-
-        <!-- Bento grid -->
-        <div class="bento-grid">
-
-          <!-- Folders -->
-          <div class="bento-card span-4">
-            <div class="card-header">
-              <span class="card-eyebrow">Directory</span>
-              <h3>Folders</h3>
+        <div class="page">
+          <!-- Summary -->
+          <dl class="stats">
+            <div class="stat">
+              <dt class="stat-label">Documents</dt>
+              <dd id="kpi-docs-count" class="stat-value">0</dd>
             </div>
-            <form id="create-folder-form" class="inline-form">
-              <input type="text" id="new-folder-input" placeholder="e.g. docs/policies" required />
-              <button type="submit" class="btn btn-secondary">Create</button>
-            </form>
-            <div class="folder-filter-bar">
-              <button id="folder-all-btn" class="folder-chip active" type="button">All Folders</button>
+            <div class="stat">
+              <dt class="stat-label">Folders</dt>
+              <dd id="kpi-folders-count" class="stat-value">0</dd>
             </div>
-            <ul id="folder-list" class="folder-list"></ul>
-          </div>
+            <div class="stat">
+              <dt class="stat-label">Chunking</dt>
+              <dd id="kpi-chunker" class="stat-value mono">recursive</dd>
+            </div>
+            <div class="stat">
+              <dt class="stat-label">Embedding model</dt>
+              <dd id="kpi-embedding" class="stat-value mono">all-MiniLM-L6-v2</dd>
+            </div>
+          </dl>
 
-          <!-- Upload Files -->
-          <div class="bento-card span-4">
-            <div class="card-header">
-              <span class="card-eyebrow">File Ingestion</span>
-              <h3>Upload &amp; Upsert Files</h3>
+          <div class="grid">
+
+            <!-- Folders -->
+            <div class="card span-4">
+              <div class="card-header">
+                <h2 class="card-title">Folders</h2>
+                <p class="card-desc">Pick a folder to filter documents and pre-fill uploads.</p>
+              </div>
+              <form id="create-folder-form" class="inline-form">
+                <label class="sr-only" for="new-folder-input">New folder path</label>
+                <input type="text" id="new-folder-input" placeholder="e.g. support/billing" required />
+                <button type="submit" class="btn btn-secondary">Create</button>
+              </form>
+              <div class="folder-filter-bar">
+                <button id="folder-all-btn" class="folder-chip active" type="button">All documents</button>
+              </div>
+              <ul id="folder-list" class="folder-list" aria-busy="true">
+                <li class="skeleton-row" aria-hidden="true"><span class="skeleton" style="width: 60%"></span></li>
+                <li class="skeleton-row" aria-hidden="true"><span class="skeleton" style="width: 45%"></span></li>
+                <li class="skeleton-row" aria-hidden="true"><span class="skeleton" style="width: 70%"></span></li>
+              </ul>
             </div>
-            <form id="upload-file-form" class="form-stack">
-              <label>
-                <span>Files (.txt, .md, .pdf, .docx)</span>
-                <input type="file" id="upload-files-input" multiple required />
-              </label>
-              <div class="grid-2">
-                <label>
-                  <span>Folder path</span>
-                  <input type="text" id="upload-folder-input" placeholder="e.g. demo" />
+
+            <!-- Upload files -->
+            <div id="upload-card" class="card span-4">
+              <div class="card-header">
+                <h2 class="card-title">Upload files</h2>
+                <p class="card-desc">PDF, Word, Excel, PowerPoint, Markdown or text. Each file is split into chunks and indexed.</p>
+              </div>
+              <form id="upload-file-form" class="form-stack">
+                <label class="field">
+                  <span class="field-label">Files</span>
+                  <input type="file" id="upload-files-input" multiple required accept=".pdf,.docx,.xlsx,.pptx,.md,.markdown,.txt" />
                 </label>
-                <label>
-                  <span>Tags (comma-separated)</span>
-                  <input type="text" id="upload-tags-input" placeholder="faq, billing" />
+                <div class="grid-2">
+                  <label class="field">
+                    <span class="field-label">Folder</span>
+                    <input type="text" id="upload-folder-input" placeholder="e.g. policies" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Tags</span>
+                    <input type="text" id="upload-tags-input" placeholder="faq, billing" />
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="upload-submit-btn">Upload</button>
+              </form>
+
+              <!-- Upload progress (shown while a request is in flight) -->
+              <div id="upload-progress" class="upload-progress hidden" role="status">
+                <div class="upload-progress-bar-track">
+                  <div id="upload-progress-bar" class="upload-progress-bar"></div>
+                </div>
+                <div class="upload-progress-meta">
+                  <span id="upload-status-text">Uploading…</span>
+                  <span id="upload-timer" class="upload-timer">0s</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Paste text -->
+            <div class="card span-4">
+              <div class="card-header">
+                <h2 class="card-title">Paste text</h2>
+                <p class="card-desc">Add a policy, FAQ answer or note without making a file.</p>
+              </div>
+              <form id="dump-text-form" class="form-stack">
+                <label class="field">
+                  <span class="field-label">Title</span>
+                  <input type="text" id="dump-title-input" placeholder="Refund policy" required />
                 </label>
-              </div>
-              <button type="submit" class="btn btn-primary full-width" id="upload-submit-btn">Upload &amp; Upsert</button>
-            </form>
-
-            <!-- Upload progress indicator (hidden by default) -->
-            <div id="upload-progress" class="upload-progress hidden">
-              <div class="upload-progress-bar-track">
-                <div id="upload-progress-bar" class="upload-progress-bar"></div>
-              </div>
-              <div class="upload-progress-meta">
-                <span id="upload-status-text">Uploading…</span>
-                <span id="upload-timer" class="upload-timer">0s</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Dump Text -->
-          <div class="bento-card span-4">
-            <div class="card-header">
-              <span class="card-eyebrow">Quick Note</span>
-              <h3>Dump Knowledge Text</h3>
-            </div>
-            <form id="dump-text-form" class="form-stack">
-              <label>
-                <span>Title</span>
-                <input type="text" id="dump-title-input" placeholder="Refund Policy" required />
-              </label>
-              <div class="grid-2">
-                <label>
-                  <span>Folder path</span>
-                  <input type="text" id="dump-folder-input" placeholder="support/faq" />
+                <div class="grid-2">
+                  <label class="field">
+                    <span class="field-label">Folder</span>
+                    <input type="text" id="dump-folder-input" placeholder="support/faq" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Tags</span>
+                    <input type="text" id="dump-tags-input" placeholder="billing, policy" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span class="field-label">Content</span>
+                  <textarea id="dump-content-input" rows="3" required placeholder="Paste the text your assistant should know…"></textarea>
                 </label>
-                <label>
-                  <span>Tags</span>
-                  <input type="text" id="dump-tags-input" placeholder="billing, policy" />
-                </label>
-              </div>
-              <label>
-                <span>Content</span>
-                <textarea id="dump-content-input" rows="3" required placeholder="Paste knowledge text here..."></textarea>
-              </label>
-              <button type="submit" class="btn btn-secondary full-width">Save Text Dump</button>
-            </form>
-          </div>
+                <button type="submit" class="btn btn-secondary btn-block">Save text</button>
+              </form>
+            </div>
 
-          <!-- Documents library -->
-          <div id="docs-bento-card" class="bento-card span-12">
-            <div class="card-header row-between">
-              <div>
-                <span class="card-eyebrow">Indexed Knowledge</span>
-                <h3>Documents (<span id="docs-count">0</span>)</h3>
+            <!-- Documents -->
+            <div id="docs-bento-card" class="card span-12">
+              <div class="card-header row-between">
+                <div>
+                  <h2 class="card-title">Documents <span class="count-pill" id="docs-count">0</span></h2>
+                  <p class="card-desc">Everything indexed in this workspace. Inspect a document to see its chunks.</p>
+                </div>
+                <div class="inline-form compact">
+                  <label class="sr-only" for="docs-tag-filter">Filter documents by tag</label>
+                  <input type="text" id="docs-tag-filter" placeholder="Filter by tag" />
+                  <button id="docs-filter-btn" class="btn btn-secondary" type="button">Filter</button>
+                </div>
               </div>
-              <div class="inline-form compact">
-                <input type="text" id="docs-tag-filter" placeholder="Filter by tag…" />
-                <button id="docs-filter-btn" class="btn btn-secondary" type="button">Filter</button>
+              <div id="documents-list" class="documents-list" aria-busy="true">
+                <div class="doc-row skeleton-doc" aria-hidden="true"><div><span class="skeleton" style="width: 40%; height: 12px"></span><span class="skeleton" style="width: 65%"></span></div></div>
+                <div class="doc-row skeleton-doc" aria-hidden="true"><div><span class="skeleton" style="width: 32%; height: 12px"></span><span class="skeleton" style="width: 55%"></span></div></div>
+                <div class="doc-row skeleton-doc" aria-hidden="true"><div><span class="skeleton" style="width: 46%; height: 12px"></span><span class="skeleton" style="width: 60%"></span></div></div>
               </div>
             </div>
-            <div id="documents-list" class="documents-list"></div>
-          </div>
 
-          <!-- Chunk inspector (hidden by default) -->
-          <div id="doc-inspector" class="bento-card span-5 hidden">
-            <div class="card-header row-between">
-              <div>
-                <span class="card-eyebrow">Vector Chunks</span>
-                <h3 id="inspector-title">Document Details</h3>
-                <p id="inspector-meta" class="muted small-text"></p>
+            <!-- Chunk inspector -->
+            <div id="doc-inspector" class="card span-5 hidden" aria-labelledby="inspector-title">
+              <div class="card-header row-between">
+                <div class="min-w-0">
+                  <h2 id="inspector-title" class="card-title truncate">Document</h2>
+                  <p id="inspector-meta" class="card-desc"></p>
+                </div>
+                <button id="inspector-close-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
               </div>
-              <button id="inspector-close-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
+              <div id="inspector-chunks" class="chunks-list"></div>
             </div>
-            <div id="inspector-chunks" class="chunks-list"></div>
-          </div>
 
+          </div>
         </div>
       </section>
 
       <!-- ════════════════════════════════════════
-           CONFIG TAB
+           CONFIGURATION
       ════════════════════════════════════════ -->
-      <section id="panel-config" class="tab-panel hidden">
-        <div class="page-header">
-          <div>
-            <span class="eyebrow">02 / Pipeline Configuration</span>
-            <h2>Make It Yours</h2>
-            <p class="muted">Control how paviq reads, retrieves, and responds without touching a single line of AI code.</p>
+      <section id="panel-config" class="tab-panel hidden" aria-labelledby="config-title">
+        <header class="topbar">
+          <button class="icon-btn sidebar-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#i-menu"/></svg>
+          </button>
+          <div class="topbar-text">
+            <h1 id="config-title" class="page-title" tabindex="-1">Configuration</h1>
+            <p class="page-desc">How documents are split and searched, which models answer, and how the assistant sounds.</p>
           </div>
-          <div class="header-actions">
-            <button id="config-reload-btn" class="btn btn-secondary" type="button">Reload</button>
-            <button id="config-save-btn"   class="btn btn-primary"   type="button">Save Config</button>
+          <div class="topbar-actions">
+            <button id="config-reload-btn" class="btn btn-ghost" type="button"><span>Discard<span class="wide-only"> changes</span></span></button>
+            <button id="config-save-btn" class="btn btn-primary" type="button">Save changes</button>
           </div>
-        </div>
+        </header>
 
-        <form id="rag-config-form" class="bento-grid">
-
-          <!-- Chunking -->
-          <div class="bento-card span-6">
-            <div class="card-header">
-              <span class="card-eyebrow">Step 01</span>
-              <h3>How Should It Split Your Docs?</h3>
-            </div>
-            <div class="form-stack">
-              <label>
-                <span>Strategy</span>
-                <select id="cfg-chunk-strategy">
-                  <option value="fixed">Fixed-Size</option>
-                  <option value="recursive">Recursive Character</option>
-                  <option value="semantic">Semantic</option>
-                  <option value="late">Late Chunking</option>
-                  <option value="agentic">Agentic (Groq LLM)</option>
-                </select>
-              </label>
-              <div class="grid-2" id="chunk-size-group">
-                <label>
-                  <span>Chunk size</span>
-                  <input type="number" id="cfg-chunk-size" min="50" max="8000" value="500" />
-                </label>
-                <label>
-                  <span>Chunk overlap</span>
-                  <input type="number" id="cfg-chunk-overlap" min="0" max="2000" value="50" />
-                </label>
-              </div>
-              <div class="grid-2" id="chunk-minmax-group">
-                <label>
-                  <span>Min chunk size (semantic)</span>
-                  <input type="number" id="cfg-min-chunk-size" min="20" max="4000" value="100" />
-                </label>
-                <label>
-                  <span>Max chunk size</span>
-                  <input type="number" id="cfg-max-chunk-size" min="50" max="8000" value="1000" />
-                </label>
-              </div>
-            </div>
+        <div class="page">
+          <div class="notice">
+            <strong>Chunking and embedding changes apply to new uploads.</strong>
+            Use <em>Reindex all</em> in the Knowledge Base to apply them to documents you've already added.
           </div>
 
-          <!-- Embedding & LLM -->
-          <div class="bento-card span-6">
-            <div class="card-header">
-              <span class="card-eyebrow">Step 02</span>
-              <h3>How Should It Understand Language?</h3>
-            </div>
-            <div class="form-stack">
-              <label>
-                <span>Embedding model</span>
-                <select id="cfg-embedding-model"></select>
-              </label>
-              <label>
-                <span>Groq LLM model</span>
-                <input type="text" id="cfg-llm-model" value="qwen/qwen3.8-27b" />
-              </label>
-              <div class="grid-2">
-                <label>
-                  <span>Temperature (0 – 2)</span>
-                  <input type="number" id="cfg-temperature" step="0.1" min="0" max="2" value="0.3" />
-                </label>
-                <label>
-                  <span>Max tokens (64 – 8192)</span>
-                  <input type="number" id="cfg-max-tokens" min="64" max="8192" value="1024" />
-                </label>
-              </div>
-            </div>
-          </div>
+          <form id="rag-config-form" class="grid">
 
-          <!-- Retrieval -->
-          <div class="bento-card span-5">
-            <div class="card-header">
-              <span class="card-eyebrow">Step 03</span>
-              <h3>How Deep Should It Search?</h3>
-            </div>
-            <div class="form-stack">
-              <label>
-                <span>Strategy</span>
-                <select id="cfg-retrieval-strategy">
-                  <option value="top_k">top_k</option>
-                  <option value="top_p">top_p (Nucleus)</option>
-                  <option value="both">both (top_p capped at top_k)</option>
-                </select>
-              </label>
-              <div class="grid-2">
-                <label id="cfg-topk-wrap">
-                  <span>Top K</span>
-                  <input type="number" id="cfg-top-k" min="1" max="100" value="5" />
-                </label>
-                <label id="cfg-topp-wrap">
-                  <span>Top P (0.01 – 1.0)</span>
-                  <input type="number" id="cfg-top-p" step="0.05" min="0.01" max="1" value="0.85" />
-                </label>
+            <!-- Chunking -->
+            <div class="card span-6">
+              <div class="card-header">
+                <h2 class="card-title">Chunking</h2>
+                <p class="card-desc">How each document is split into passages before it's embedded.</p>
               </div>
-              <div class="grid-2">
-                <label>
-                  <span>Max candidates</span>
-                  <input type="number" id="cfg-max-candidates" min="1" max="500" value="50" />
-                </label>
-                <label>
-                  <span>Score threshold</span>
-                  <input type="number" id="cfg-score-threshold" step="0.05" min="0" max="1" placeholder="e.g. 0.25" />
-                </label>
-              </div>
-              <div class="checkbox-row">
-                <label class="checkbox-label">
-                  <input type="checkbox" id="cfg-deduplicate" checked />
-                  <span>Deduplicate chunks</span>
-                </label>
-                <label class="checkbox-label">
-                  <input type="checkbox" id="cfg-include-subfolders" checked />
-                  <span>Include subfolders</span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <!-- System Prompt -->
-          <div class="bento-card span-7">
-            <div class="card-header row-between">
-              <div>
-                <span class="card-eyebrow">Step 04</span>
-                <h3>Who Should It Sound Like?</h3>
-              </div>
-              <button id="auto-gen-prompt-btn" class="btn btn-secondary btn-sm" type="button">Auto-Generate from KB</button>
-            </div>
-            <div class="form-stack">
-              <div class="grid-2">
-                <label>
-                  <span>Mode</span>
-                  <select id="cfg-prompt-mode">
-                    <option value="auto">auto (KB-grounded)</option>
-                    <option value="custom">custom</option>
+              <div class="form-stack">
+                <label class="field">
+                  <span class="field-label">Strategy</span>
+                  <select id="cfg-chunk-strategy">
+                    <option value="fixed">Fixed size</option>
+                    <option value="recursive">Recursive</option>
+                    <option value="semantic">Semantic</option>
+                    <option value="late">Late chunking</option>
+                    <option value="agentic">Agentic (uses the LLM)</option>
                   </select>
                 </label>
-                <label>
-                  <span>Tone *</span>
-                  <input type="text" id="cfg-prompt-tone" required value="professional" placeholder="professional, friendly…" />
-                </label>
+                <div class="grid-2" id="chunk-size-group">
+                  <label class="field">
+                    <span class="field-label">Chunk size <span class="field-hint">characters</span></span>
+                    <input type="number" id="cfg-chunk-size" min="50" max="8000" value="500" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Overlap <span class="field-hint">characters</span></span>
+                    <input type="number" id="cfg-chunk-overlap" min="0" max="2000" value="50" />
+                  </label>
+                </div>
+                <div class="grid-2" id="chunk-minmax-group">
+                  <label class="field">
+                    <span class="field-label">Min chunk size <span class="field-hint">semantic</span></span>
+                    <input type="number" id="cfg-min-chunk-size" min="20" max="4000" value="100" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Max chunk size</span>
+                    <input type="number" id="cfg-max-chunk-size" min="50" max="8000" value="1000" />
+                  </label>
+                </div>
               </div>
-              <div class="grid-2">
-                <label>
-                  <span>Assistant name *</span>
-                  <input type="text" id="cfg-prompt-name" required value="PAVIQ Assistant" />
-                </label>
-                <label>
-                  <span>Role *</span>
-                  <input type="text" id="cfg-prompt-role" required value="Knowledge Base Assistant" />
-                </label>
-              </div>
-              <label>
-                <span>Custom instructions</span>
-                <textarea id="cfg-prompt-instructions" rows="2" placeholder="e.g. Strictly follow faithfulness to the provided context…"></textarea>
-              </label>
-              <label>
-                <span>Resolved system prompt preview</span>
-                <textarea id="cfg-resolved-prompt" rows="4" readonly class="readonly-box"></textarea>
-              </label>
             </div>
-          </div>
 
-        </form>
+            <!-- Models -->
+            <div class="card span-6">
+              <div class="card-header">
+                <h2 class="card-title">Models</h2>
+                <p class="card-desc">The embedding model matches questions to passages; the language model writes the answer.</p>
+              </div>
+              <div class="form-stack">
+                <label class="field">
+                  <span class="field-label">Embedding model</span>
+                  <select id="cfg-embedding-model"></select>
+                </label>
+                <label class="field">
+                  <span class="field-label">Language model <span class="field-hint">Groq model ID</span></span>
+                  <input type="text" id="cfg-llm-model" value="" spellcheck="false" />
+                </label>
+                <div class="grid-2">
+                  <label class="field">
+                    <span class="field-label">Temperature <span class="field-hint">0–2</span></span>
+                    <input type="number" id="cfg-temperature" step="0.1" min="0" max="2" value="0.3" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Max tokens <span class="field-hint">64–8192</span></span>
+                    <input type="number" id="cfg-max-tokens" min="64" max="8192" value="1024" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Retrieval -->
+            <div class="card span-6">
+              <div class="card-header">
+                <h2 class="card-title">Retrieval</h2>
+                <p class="card-desc">How many passages are fetched for each question.</p>
+              </div>
+              <div class="form-stack">
+                <label class="field">
+                  <span class="field-label">Strategy</span>
+                  <select id="cfg-retrieval-strategy">
+                    <option value="top_k">Top-k: a fixed number of passages</option>
+                    <option value="top_p">Top-p: passages up to a share of total relevance</option>
+                    <option value="both">Both: top-p, capped at top-k</option>
+                  </select>
+                </label>
+                <div class="grid-2">
+                  <label class="field" id="cfg-topk-wrap">
+                    <span class="field-label">Top-k</span>
+                    <input type="number" id="cfg-top-k" min="1" max="100" value="5" />
+                  </label>
+                  <label class="field" id="cfg-topp-wrap">
+                    <span class="field-label">Top-p <span class="field-hint">0.01–1</span></span>
+                    <input type="number" id="cfg-top-p" step="0.05" min="0.01" max="1" value="0.85" />
+                  </label>
+                </div>
+                <div class="grid-2">
+                  <label class="field">
+                    <span class="field-label">Max candidates</span>
+                    <input type="number" id="cfg-max-candidates" min="1" max="500" value="50" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Score threshold <span class="field-hint">Optional</span></span>
+                    <input type="number" id="cfg-score-threshold" step="0.05" min="0" max="1" placeholder="e.g. 0.25" />
+                  </label>
+                </div>
+                <div class="checkbox-row">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="cfg-deduplicate" checked />
+                    <span>Remove duplicate passages</span>
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="cfg-include-subfolders" checked />
+                    <span>Include subfolders when a folder is selected</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- System prompt -->
+            <div class="card span-6">
+              <div class="card-header row-between">
+                <div>
+                  <h2 class="card-title">System prompt</h2>
+                  <p class="card-desc">Who the assistant is and how it answers. Auto builds the prompt from your documents.</p>
+                </div>
+                <button id="auto-gen-prompt-btn" class="btn btn-secondary btn-sm" type="button">Generate from documents</button>
+              </div>
+              <div class="form-stack">
+                <div class="grid-2">
+                  <label class="field">
+                    <span class="field-label">Mode</span>
+                    <select id="cfg-prompt-mode">
+                      <option value="auto">Auto</option>
+                      <option value="custom">Custom</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Tone</span>
+                    <input type="text" id="cfg-prompt-tone" required value="professional" placeholder="professional, friendly…" />
+                  </label>
+                </div>
+                <div class="grid-2">
+                  <label class="field">
+                    <span class="field-label">Assistant name</span>
+                    <input type="text" id="cfg-prompt-name" required value="PAVIQ Assistant" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Role</span>
+                    <input type="text" id="cfg-prompt-role" required value="Knowledge Base Assistant" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span class="field-label">Custom instructions <span class="field-hint">Optional</span></span>
+                  <textarea id="cfg-prompt-instructions" rows="2" placeholder="e.g. If the answer isn't in the documents, say so and suggest contacting support."></textarea>
+                </label>
+                <label class="field">
+                  <span class="field-label">Resulting prompt <span class="field-hint">Read-only</span></span>
+                  <textarea id="cfg-resolved-prompt" rows="5" readonly class="readonly-box"></textarea>
+                </label>
+              </div>
+            </div>
+
+          </form>
+        </div>
       </section>
 
       <!-- ════════════════════════════════════════
-           CHAT TAB
+           PLAYGROUND
       ════════════════════════════════════════ -->
-      <section id="panel-chat" class="tab-panel hidden">
-        <div class="page-header">
-          <div>
-            <span class="eyebrow">03 / Live Playground</span>
-            <h2>See It Think</h2>
-            <p class="muted">Ask anything against your live knowledge base and watch paviq answer in real time the same experience your end users will get.</p>
+      <section id="panel-chat" class="tab-panel hidden" aria-labelledby="chat-title">
+        <header class="topbar">
+          <button class="icon-btn sidebar-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#i-menu"/></svg>
+          </button>
+          <div class="topbar-text">
+            <h1 id="chat-title" class="page-title" tabindex="-1">Playground</h1>
+            <p class="page-desc">Ask questions the way your visitors will, and check which passages each answer used.</p>
           </div>
-          <div class="header-actions">
-            <label class="checkbox-label stream-pill">
-              <input type="checkbox" id="chat-stream-toggle" checked />
-              <span>Stream (SSE)</span>
+          <div class="topbar-actions">
+            <label class="switch">
+              <input type="checkbox" id="chat-stream-toggle" role="switch" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>Stream replies</span>
             </label>
-            <button id="chat-clear-btn" class="btn btn-secondary" type="button">Clear Chat</button>
+            <button id="chat-clear-btn" class="btn btn-secondary" type="button">Clear chat</button>
+          </div>
+        </header>
+
+        <div class="page">
+          <div class="grid chat-grid">
+
+            <!-- Conversation -->
+            <div class="card span-8 chat-main">
+              <div id="chat-messages" class="chat-messages" aria-live="polite">
+                <div class="chat-empty muted">
+                  <strong>Ask your first question</strong>
+                  The assistant answers only from your knowledge base, so try something your documents cover.
+                </div>
+              </div>
+              <form id="chat-form" class="chat-input-bar">
+                <div class="chat-filters">
+                  <label class="sr-only" for="chat-folder-filter">Limit to folder</label>
+                  <input type="text" id="chat-folder-filter" placeholder="Limit to folder (optional)" />
+                  <label class="sr-only" for="chat-tags-filter">Limit to tags</label>
+                  <input type="text" id="chat-tags-filter" placeholder="Limit to tags, e.g. faq, billing" />
+                </div>
+                <div class="chat-send-row">
+                  <label class="sr-only" for="chat-input">Your question</label>
+                  <input type="text" id="chat-input" placeholder="Ask a question about your documents…" required autocomplete="off" />
+                  <button id="chat-send-btn" type="submit" class="btn btn-primary">Send</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Sources -->
+            <aside class="card span-4 chat-sources-panel" aria-labelledby="sources-title">
+              <div class="card-header">
+                <h2 id="sources-title" class="card-title">Sources</h2>
+                <p class="card-desc">Passages retrieved for the last question, with their similarity scores.</p>
+              </div>
+              <div id="chat-sources" class="sources-list">
+                <p class="muted small-text">Sources appear here after you ask a question.</p>
+              </div>
+            </aside>
+
           </div>
         </div>
+      </section>
 
-        <div class="bento-grid chat-bento">
-
-          <!-- Chat window -->
-          <div class="bento-card span-8 chat-main">
-            <div id="chat-messages" class="chat-messages">
-              <div class="chat-empty muted">
-                Your AI assistant is ready.<br/>Ask it anything it only knows what you've uploaded.
-              </div>
-            </div>
-            <form id="chat-form" class="chat-input-bar">
-              <div class="chat-filters">
-                <input type="text" id="chat-folder-filter" placeholder="Folder filter (optional)" />
-                <input type="text" id="chat-tags-filter"   placeholder="Tag filter e.g. demo, api" />
-              </div>
-              <div class="chat-send-row">
-                <input type="text" id="chat-input" placeholder="Ask something about your knowledge base…" required />
-                <button id="chat-send-btn" type="submit" class="btn btn-primary">Send</button>
-              </div>
-            </form>
+      <!-- ════════════════════════════════════════
+           EMBED (website widget)
+      ════════════════════════════════════════ -->
+      <section id="panel-embed" class="tab-panel hidden" aria-labelledby="embed-title">
+        <header class="topbar">
+          <button class="icon-btn sidebar-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#i-menu"/></svg>
+          </button>
+          <div class="topbar-text">
+            <h1 id="embed-title" class="page-title" tabindex="-1">Embed</h1>
+            <p class="page-desc">Add your assistant to your website as a chat bubble. It only works on the sites you allow.</p>
           </div>
+          <div class="topbar-actions">
+            <label class="switch">
+              <input type="checkbox" id="widget-enabled-toggle" role="switch" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>Widget on</span>
+            </label>
+            <button id="widget-discard-btn" class="btn btn-ghost" type="button"><span>Discard<span class="wide-only"> changes</span></span></button>
+            <button id="widget-save-btn" class="btn btn-primary" type="button">Save changes</button>
+          </div>
+        </header>
 
-          <!-- Retrieved context -->
-          <aside class="bento-card span-4 chat-sources-panel">
-            <div class="card-header">
-              <span class="card-eyebrow">Source Tracing</span>
-              <h3>Where Did That Come From?</h3>
+        <div class="page">
+          <dl class="stats">
+            <div class="stat">
+              <dt class="stat-label">Status</dt>
+              <dd id="widget-status" class="stat-value stat-status"><span class="skeleton" style="width: 70%; margin-top: 10px"></span></dd>
             </div>
-            <div id="chat-sources" class="sources-list">
-              <p class="muted small-text">Every answer will be traced back to the exact document it came from.</p>
+            <div class="stat">
+              <dt class="stat-label">Allowed websites</dt>
+              <dd id="widget-domain-count" class="stat-value">0</dd>
             </div>
-          </aside>
+            <div class="stat">
+              <dt class="stat-label">Last loaded on</dt>
+              <dd id="widget-last-seen" class="stat-value mono stat-wrap">Not installed yet</dd>
+            </div>
+            <div class="stat">
+              <dt class="stat-label">Widget key</dt>
+              <dd id="widget-key" class="stat-value mono">&nbsp;</dd>
+            </div>
+          </dl>
 
+          <div class="embed-layout">
+            <div class="embed-main">
+
+              <!-- Allowed websites -->
+              <div id="allowed-sites-card" class="card">
+                <div class="card-header">
+                  <h2 class="card-title">Allowed websites</h2>
+                  <p class="card-desc">The widget only appears on these sites. Requests from anywhere else are refused, even if someone copies your snippet.</p>
+                </div>
+                <form id="domain-form" class="inline-form" novalidate>
+                  <label class="sr-only" for="domain-input">Website address</label>
+                  <input type="text" id="domain-input" placeholder="acme.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="domain-error" />
+                  <button type="submit" class="btn btn-secondary">Add website</button>
+                </form>
+                <p id="domain-error" class="field-error" role="alert" hidden></p>
+                <ul id="domain-list" class="domain-list" aria-label="Allowed websites"></ul>
+
+                <div id="blocked-origins" class="blocked hidden">
+                  <h3 class="subhead">Recently refused</h3>
+                  <p class="muted small-text">These sites tried to load your widget. Allow the ones that are yours; anything else is ignored.</p>
+                  <ul id="blocked-list" class="domain-list"></ul>
+                </div>
+
+                <details class="help-details">
+                  <summary>How matching works</summary>
+                  <ul class="help-list">
+                    <li><code>acme.com</code> also covers <code>www.acme.com</code>.</li>
+                    <li><code>*.acme.com</code> covers acme.com and every subdomain, like <code>shop.acme.com</code>.</li>
+                    <li>To test on your computer, add your dev server's address, like <code>localhost:3000</code>.</li>
+                    <li>http and https both count. Leave out the port to allow any port.</li>
+                  </ul>
+                </details>
+              </div>
+
+              <!-- Install -->
+              <div id="install-card" class="card">
+                <div class="card-header">
+                  <h2 class="card-title">Install on your website</h2>
+                  <p class="card-desc">Paste it once. Settings you save here and documents you add apply automatically, without pasting again.</p>
+                </div>
+                <div class="code-window">
+                  <div class="code-head">
+                    <div id="snippet-tabs" class="code-tabs" role="tablist" aria-label="Install instructions by platform"></div>
+                    <button id="snippet-copy-btn" class="btn btn-secondary btn-sm" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+                  </div>
+                  <div id="snippet-panels"></div>
+                </div>
+                <p class="card-note muted small-text">Does your site set a Content-Security-Policy? Allow <code id="csp-host">this server</code> in <code>script-src</code> and <code>connect-src</code>.</p>
+                <div class="key-row">
+                  <button id="widget-rotate-btn" class="btn btn-danger btn-sm" type="button">Replace key</button>
+                  <span class="muted small-text">Stops the widget on every site until you paste the new snippet. Use it if your key is being misused.</span>
+                </div>
+              </div>
+
+              <!-- Appearance + answers -->
+              <form id="widget-settings-form" class="embed-stack" novalidate>
+                <div class="card">
+                  <div class="card-header">
+                    <h2 class="card-title">Appearance</h2>
+                    <p class="card-desc">How the bubble and chat window look on your site.</p>
+                  </div>
+                  <div class="form-stack">
+                    <div class="grid-2">
+                      <label class="field">
+                        <span class="field-label">Title</span>
+                        <input type="text" id="widget-title" maxlength="60" required />
+                      </label>
+                      <div class="field">
+                        <label class="field-label" for="widget-accent-hex">Accent colour</label>
+                        <div class="color-field">
+                          <input type="color" id="widget-accent" value="#00d4b1" aria-label="Pick accent colour" />
+                          <input type="text" id="widget-accent-hex" maxlength="7" spellcheck="false" autocomplete="off" />
+                        </div>
+                      </div>
+                    </div>
+                    <label class="field">
+                      <span class="field-label">Greeting <span class="field-hint">the first message visitors see</span></span>
+                      <textarea id="widget-greeting" maxlength="300" rows="2"></textarea>
+                    </label>
+                    <div class="grid-2">
+                      <label class="field">
+                        <span class="field-label">Position</span>
+                        <select id="widget-position">
+                          <option value="right">Bottom right</option>
+                          <option value="left">Bottom left</option>
+                        </select>
+                      </label>
+                      <label class="field">
+                        <span class="field-label">Theme</span>
+                        <select id="widget-theme">
+                          <option value="light">Light</option>
+                          <option value="dark">Dark</option>
+                          <option value="auto">Match the visitor's device</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label class="field">
+                      <span class="field-label">Suggested questions <span class="field-hint">one per line, up to 3</span></span>
+                      <textarea id="widget-suggestions" rows="3" placeholder="What are your opening hours?&#10;Do you ship internationally?"></textarea>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <h2 class="card-title">Answers</h2>
+                    <p class="card-desc">Which documents website visitors get answers from. Keep internal documents in a different folder.</p>
+                  </div>
+                  <div class="form-stack">
+                    <label class="field">
+                      <span class="field-label">Answer from</span>
+                      <select id="widget-folder">
+                        <option value="">All documents</option>
+                      </select>
+                    </label>
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="widget-show-sources" />
+                      Show visitors which document each answer came from
+                    </label>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Preview -->
+            <aside class="embed-side" aria-labelledby="preview-title">
+              <div class="card preview-card">
+                <div class="card-header row-between">
+                  <div class="min-w-0">
+                    <h2 id="preview-title" class="card-title">Preview</h2>
+                    <p class="card-desc">Your saved settings on a sample page. Click the bubble to chat.</p>
+                  </div>
+                  <button id="widget-preview-reload" class="icon-btn" type="button" aria-label="Reload preview" title="Reload preview">
+                    <svg aria-hidden="true"><use href="#i-refresh"/></svg>
+                  </button>
+                </div>
+                <div class="preview-frame">
+                  <iframe id="widget-preview" title="Widget preview on a sample website"></iframe>
+                </div>
+                <p class="card-note muted small-text">Only you can use this preview. It works while the widget is off and before you add a website.</p>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
 

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Widget preview</title>
+  <!-- Paviq Studio shows this page in its Embed tab: a stand-in for the customer's
+       website, with the real widget in the corner. It uses the studio sign-in, so only
+       the widget's owner can chat here, even before any website is allowed. -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: #f6f7f9; color: #1d2027;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .nav { display: flex; align-items: center; gap: 16px; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e6e8ec; }
+    .logo { width: 28px; height: 28px; border-radius: 8px; background: #d9dce2; }
+    .nav-links { display: flex; gap: 12px; margin-left: auto; }
+    .nav-links span { width: 48px; height: 8px; border-radius: 999px; background: #e1e4e9; }
+    main { max-width: 640px; padding: 40px 24px; }
+    .eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5f6672; }
+    h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.02em; }
+    .lede { margin: 12px 0 28px; max-width: 46ch; font-size: 15px; line-height: 1.6; color: #4b5260; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .card { height: 96px; border-radius: 12px; background: #fff; border: 1px solid #e6e8ec; }
+    .lines { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; }
+    .lines span { height: 8px; border-radius: 999px; background: #e1e4e9; }
+    .notice {
+      margin: 24px; padding: 14px 16px; border-radius: 10px;
+      background: #fff4e5; border: 1px solid #f3d19c; color: #6b4a12; font-size: 14px; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="nav" aria-hidden="true"><span class="logo"></span><div class="nav-links"><span></span><span></span><span></span></div></div>
+  <main>
+    <p class="eyebrow">Sample page</p>
+    <h1>Your website</h1>
+    <p class="lede">This page stands in for your site. The bubble in the corner is your assistant, exactly as visitors will see it.</p>
+    <div class="cards" aria-hidden="true"><div class="card"></div><div class="card"></div></div>
+    <div class="lines" aria-hidden="true"><span></span><span></span><span style="width: 72%"></span></div>
+  </main>
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <script>
+    (function () {
+      var key = new URLSearchParams(location.search).get("key");
+      var token = null;
+      try { token = localStorage.getItem("paviq_access_token"); } catch (e) { token = null; }
+      if (!key || !token) {
+        var notice = document.getElementById("notice");
+        notice.textContent = "Sign in to Paviq Studio to see the preview.";
+        notice.hidden = false;
+        return;
+      }
+      window.PaviqSettings = { id: key, previewToken: token };
+      var script = document.createElement("script");
+      script.src = "/static/widget.js";
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
