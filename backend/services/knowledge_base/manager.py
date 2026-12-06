@@ -4,12 +4,16 @@ import shutil
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Union
 
-from services.knowledge_base.create_qdrant_collection import create_qdrant_collection
+from services.knowledge_base.create_qdrant_collection import (
+    create_qdrant_collection,
+    ensure_payload_indexes,
+)
 from services.knowledge_base.retrieve import retrieve
 from services.knowledge_base.upsert import (
     _make_doc_id,
     _normalize_tags,
     _parse_folder_hierarchy,
+    backfill_folder_ancestors,
     delete_file,
     delete_folder as qdrant_delete_folder,
     get_file_points,
@@ -33,6 +37,29 @@ from services.rag.system_prompt import (
     generate_auto_system_prompt,
     resolve_system_prompt,
 )
+
+
+_RETRIEVAL_STRATEGY_FIELDS = ("strategy", "top_k", "top_p")
+_AUTO_PROMPT_INPUTS = ("name", "role", "tone")
+
+
+def _merge_config_updates(current: Dict[str, Any], updates: Dict[str, Any]) -> Dict[str, Any]:
+    """Apply a partial config update. Fields not sent keep their saved values, inside nested sections too."""
+    merged = dict(current)
+    for key, value in updates.items():
+        if value is None:
+            continue  # a top-level null means "leave unchanged"
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            section = {**merged[key], **value}
+            if key == "retrieval" and any(f in value for f in _RETRIEVAL_STRATEGY_FIELDS):
+                # strategy, top_k and top_p only make sense together: take all three from the update,
+                # so RetrievalConfig can infer the strategy from whichever of top_k / top_p was sent
+                for field in _RETRIEVAL_STRATEGY_FIELDS:
+                    section[field] = value.get(field)
+            merged[key] = section
+        else:
+            merged[key] = value
+    return merged
 
 
 def _build_folder_tree(folder_paths: Sequence[str]) -> List[Dict[str, Any]]:
@@ -76,6 +103,7 @@ class KnowledgeBaseManager:
         self.uploads_dir.mkdir(parents=True, exist_ok=True)
         self._client_factory = client_factory or get_qdrant_client
         self.llm_service = llm_service or GroqLLMService()
+        self._migrated_collections: set[str] = set()
 
     def _safe_llm_caller(
         self,
@@ -108,11 +136,29 @@ class KnowledgeBaseManager:
         return collection, int(info["dimension"]), resolved_cfg
 
     def _ensure_collection(self, client: Any, collection_name: str, dim: int) -> None:
+        existed = client.collection_exists(collection_name)
         create_qdrant_collection(
             collection_name=collection_name,
             embedding_size=dim,
             client=client,
         )
+        if existed:
+            self._migrate_collection_once(client, collection_name)
+        else:
+            # Freshly created: already has every index and no old points
+            self._migrated_collections.add(collection_name)
+
+    def _migrate_collection_once(self, client: Any, collection_name: str) -> None:
+        """Bring a collection made by an older version up to date, once per process.
+
+        Adds missing payload indexes and backfills folder_ancestors, which folder
+        filters rely on. Both steps are idempotent, so running them again is harmless.
+        """
+        if collection_name in self._migrated_collections:
+            return
+        ensure_payload_indexes(collection_name, client=client)
+        backfill_folder_ancestors(client, collection_name)
+        self._migrated_collections.add(collection_name)
 
     def _scroll_all_points(
         self,
@@ -148,18 +194,20 @@ class KnowledgeBaseManager:
 
     def update_config(self, customer_id: str, updates: Dict[str, Any]) -> RAGConfig:
         current = self.store.get_config(customer_id)
-        merged = current.model_dump()
-        for key, value in updates.items():
-            if value is None:
-                continue
-            merged[key] = value
-        # Clear cached auto-prompt when switching to auto or updating prompt fields without explicit generated_prompt
-        if "system_prompt" in updates and isinstance(updates["system_prompt"], dict):
-            sp = updates["system_prompt"]
-            if sp.get("mode", "auto") == "auto" and not sp.get("generated_prompt"):
-                merged["system_prompt"]["generated_prompt"] = None
+        merged = _merge_config_updates(current.model_dump(), updates)
         merged["customer_id"] = customer_id
         validated = RAGConfig.model_validate(merged)
+
+        # The auto prompt is written from name, role and tone. Keep the saved one unless one of those
+        # changed (or the caller set generated_prompt itself), so pressing Save with nothing changed
+        # doesn't throw it away and spend an LLM call writing a new one.
+        sent_prompt = updates.get("system_prompt") or {}
+        inputs_changed = any(
+            getattr(validated.system_prompt, f) != getattr(current.system_prompt, f)
+            for f in _AUTO_PROMPT_INPUTS
+        )
+        if inputs_changed and "generated_prompt" not in sent_prompt:
+            validated.system_prompt.generated_prompt = None
         return self.store.save_config(validated)
 
     def auto_generate_system_prompt(
@@ -279,6 +327,7 @@ class KnowledgeBaseManager:
         collection, _, _ = self._collection_for(customer_id)
         client = self._get_client()
         if client.collection_exists(collection):
+            self._migrate_collection_once(client, collection)
             qdrant_delete_folder(
                 client=client,
                 collection_name=collection,
@@ -774,6 +823,7 @@ class KnowledgeBaseManager:
                 "top_p": eff_top_p,
             }
 
+        self._migrate_collection_once(client, collection)
         embedder, _, canonical_model = get_embedder(cfg.embedding_model)
         eff_threshold = (
             score_threshold
@@ -800,6 +850,9 @@ class KnowledgeBaseManager:
             include_subfolders=eff_subfolders,
             tags=tags,
             doc_id=doc_id,
+            # Models with the same vector size share a collection, so only compare the query
+            # with vectors this model made. Others become searchable again after a reindex.
+            custom_filters={"embedding_model": canonical_model},
             embedder=embedder,
             client=client,
             deduplicate=eff_dedup,

@@ -149,6 +149,8 @@ class GroqLLMService:
             stream=True,
         ) as stream:
             for chunk in stream:
+                if not chunk.choices:
+                    continue  # usage-only chunks carry no text
                 delta = chunk.choices[0].delta
                 token = getattr(delta, "content", None) or ""
                 if not token:

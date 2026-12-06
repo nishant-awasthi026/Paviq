@@ -17,9 +17,24 @@ load_dotenv(_ENV_PATH)
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def _jwt_settings() -> tuple[str, str, int]:
+def require_jwt_secret() -> str:
+    """Return JWT_SECRET_KEY, refusing to run without one.
+
+    A built-in fallback secret would be readable by anyone with the source,
+    letting them sign tokens for any user.
+    """
     load_dotenv(_ENV_PATH)
-    secret = os.getenv("JWT_SECRET_KEY", "paviq-dev-secret-change-in-production")
+    secret = os.getenv("JWT_SECRET_KEY")
+    if not secret or not secret.strip():
+        raise RuntimeError(
+            "JWT_SECRET_KEY is not set. Add a long random value to backend/.env or the environment, "
+            "for example the output of: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+        )
+    return secret
+
+
+def _jwt_settings() -> tuple[str, str, int]:
+    secret = require_jwt_secret()
     algorithm = os.getenv("JWT_ALGORITHM", "HS256")
     expire_minutes = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
     return secret, algorithm, expire_minutes

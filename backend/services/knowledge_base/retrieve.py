@@ -51,10 +51,12 @@ def _build_search_filter(
     if folder_path:
         hierarchy = _parse_folder_hierarchy(folder_path)
         if include_subfolders and hierarchy["folder_parts"]:
+            # folder_ancestors lists every prefix of a point's folder path, so this
+            # matches the folder and its subfolders but not same-named folders elsewhere
             conditions.append(
                 models.FieldCondition(
-                    key="folder_parts",
-                    match=models.MatchValue(value=hierarchy["folder_parts"][-1]),
+                    key="folder_ancestors",
+                    match=models.MatchValue(value=hierarchy["folder_path"]),
                 )
             )
         else:

@@ -1,4 +1,4 @@
-lazy from typing import Any, Optional
+lazy from typing import Any, List, Optional
 lazy from services.knowledge_base.upsert import get_qdrant_client
 
 COLLECTION_NAME = "paviq_kb"
@@ -9,9 +9,23 @@ _INDEXED_KEYWORD_FIELDS = (
     "file_path",
     "folder_path",
     "folder_parts",
+    "folder_ancestors",
     "root_folder",
     "tags",
+    "embedding_model",
 )
+
+
+def _create_keyword_indexes(qdrant: Any, collection_name: str, fields: List[str]) -> None:
+    from qdrant_client.models import PayloadSchemaType
+
+    # Qdrant Cloud requires keyword indexes for filtered scroll, delete, and set_payload
+    for field in fields:
+        qdrant.create_payload_index(
+            collection_name=collection_name,
+            field_name=field,
+            field_schema=PayloadSchemaType.KEYWORD,
+        )
 
 
 def create_qdrant_collection(
@@ -21,7 +35,7 @@ def create_qdrant_collection(
     client: Optional[Any] = None,
 ) -> str:
     """Create a Qdrant collection with vector config and keyword payload indexes."""
-    from qdrant_client.models import Distance, PayloadSchemaType, VectorParams
+    from qdrant_client.models import Distance, VectorParams
 
     qdrant = client if client is not None else get_qdrant_client()
 
@@ -34,16 +48,21 @@ def create_qdrant_collection(
         collection_name=collection_name,
         vectors_config=VectorParams(size=embedding_size, distance=Distance.COSINE),
     )
-
-    # Qdrant Cloud requires keyword indexes for filtered scroll, delete, and set_payload
-    for field in _INDEXED_KEYWORD_FIELDS:
-        qdrant.create_payload_index(
-            collection_name=collection_name,
-            field_name=field,
-            field_schema=PayloadSchemaType.KEYWORD,
-        )
-
+    _create_keyword_indexes(qdrant, collection_name, list(_INDEXED_KEYWORD_FIELDS))
     return collection_name
+
+
+def ensure_payload_indexes(collection_name: str, client: Optional[Any] = None) -> List[str]:
+    """Add any keyword indexes an existing collection is missing. Returns the fields that were added.
+
+    Use this on collections created by an older version of this module, before a field
+    such as folder_ancestors was added to _INDEXED_KEYWORD_FIELDS.
+    """
+    qdrant = client if client is not None else get_qdrant_client()
+    existing = set((qdrant.get_collection(collection_name).payload_schema or {}).keys())
+    missing = [field for field in _INDEXED_KEYWORD_FIELDS if field not in existing]
+    _create_keyword_indexes(qdrant, collection_name, missing)
+    return missing
 
 
 """

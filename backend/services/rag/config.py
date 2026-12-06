@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from services.llm.groq_client import get_default_groq_model
 from services.rag.agentic_chunking import agentic_chunking
 from services.rag.fixed_chunking import fixed_chunking
 from services.rag.high_embedding import high_embedding
@@ -154,6 +155,37 @@ class SystemPromptConfig(BaseModel):
         return cleaned
 
 
+# Partial updates for PUT /api/rag/config: only the fields a client sends are changed.
+# They carry no ranges or cross-field rules on purpose; the merged RAGConfig is validated instead,
+# so a rule like "overlap < chunk_size" is checked against the saved chunk_size.
+class ChunkingConfigUpdate(BaseModel):
+    strategy: Optional[ChunkingStrategy] = None
+    chunk_size: Optional[int] = None
+    chunk_overlap: Optional[int] = None
+    min_chunk_size: Optional[int] = None
+    max_chunk_size: Optional[int] = None
+    separators: Optional[List[str]] = None
+
+
+class RetrievalConfigUpdate(BaseModel):
+    strategy: Optional[RetrievalStrategy] = None
+    top_k: Optional[int] = None
+    top_p: Optional[float] = None
+    max_candidates: Optional[int] = None
+    score_threshold: Optional[float] = None
+    deduplicate: Optional[bool] = None
+    include_subfolders: Optional[bool] = None
+
+
+class SystemPromptConfigUpdate(BaseModel):
+    mode: Optional[PromptMode] = None
+    name: Optional[str] = None
+    role: Optional[str] = None
+    tone: Optional[str] = None
+    custom_instructions: Optional[str] = None
+    generated_prompt: Optional[str] = None
+
+
 def _default_retrieval_config() -> RetrievalConfig:
     return RetrievalConfig(strategy="top_k", top_k=5)
 
@@ -173,7 +205,8 @@ class RAGConfig(BaseModel):
     embedding_model: str = "all-MiniLM-L6-v2"
     retrieval: RetrievalConfig = Field(default_factory=_default_retrieval_config)
     system_prompt: SystemPromptConfig = Field(default_factory=_default_system_prompt_config)
-    llm_model: str = "qwen/qwen3.8-27b"
+    # GROQ_MODEL in .env sets the model for customers who haven't saved one of their own
+    llm_model: str = Field(default_factory=get_default_groq_model)
     temperature: float = Field(default=0.3, ge=0.0, le=2.0)
     max_tokens: int = Field(default=1024, ge=64, le=8192)
     updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())

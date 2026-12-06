@@ -26,6 +26,11 @@ def get_mongo_client() -> MongoClient:
     return MongoClient(uri, serverSelectionTimeoutMS=5000)
 
 
+def ping_database() -> None:
+    """Raise a pymongo error unless MongoDB answers within the selection timeout."""
+    get_mongo_client().admin.command("ping")
+
+
 def get_users_collection():
     """Return the MongoDB `users` collection and ensure indexes."""
     db_name = os.getenv("MONGODB_DB_NAME", "paviq_saas")

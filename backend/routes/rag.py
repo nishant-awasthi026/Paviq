@@ -1,27 +1,32 @@
-from typing import Any, Dict, Generator, List, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from routes import get_kb_manager
 from services.auth.security import get_current_user
 from services.knowledge_base.manager import KnowledgeBaseManager
+from services.llm.groq_client import get_default_groq_model
+from services.rag.chat import SSE_HEADERS, complete_chat_turn, prepare_chat_turn, stream_chat_turn
 from services.rag.config import (
     EMBEDDING_MODELS,
-    ChunkingConfig,
-    RetrievalConfig,
+    ChunkingConfigUpdate,
+    RetrievalConfigUpdate,
     RetrievalStrategy,
-    SystemPromptConfig,
+    SystemPromptConfigUpdate,
 )
 router = APIRouter(prefix="/api/rag", tags=["RAG & Chat"])
 
 
 class RAGConfigUpdateRequest(BaseModel):
-    chunking: Optional[ChunkingConfig] = None
+    """Partial update: fields left out, at any level, keep their saved values."""
+
+    chunking: Optional[ChunkingConfigUpdate] = None
     embedding_model: Optional[str] = None
     embedding_strategy: Optional[str] = None
-    retrieval: Optional[RetrievalConfig] = None
-    system_prompt: Optional[SystemPromptConfig] = None
+    retrieval: Optional[RetrievalConfigUpdate] = None
+    system_prompt: Optional[SystemPromptConfigUpdate] = None
     llm_model: Optional[str] = None
     temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
     max_tokens: Optional[int] = Field(default=None, ge=64, le=8192)
@@ -83,7 +88,7 @@ def get_rag_options() -> Dict[str, Any]:
         "system_prompt_required_fields": ["name", "role", "tone"],
         "suggested_tones": ["professional", "friendly", "concise", "technical", "empathetic"],
         "llm": {
-            "default_model": "qwen/qwen3.8-27b",
+            "default_model": get_default_groq_model(),
             "provider": "groq",
             "configurable_params": ["llm_model", "temperature", "max_tokens"],
             "temperature_range": [0.0, 2.0],
@@ -112,9 +117,15 @@ def update_config(
     manager: KnowledgeBaseManager = Depends(get_kb_manager),
 ) -> Dict[str, Any]:
     customer_id = current_user["customer_id"]
-    updates = body.model_dump(exclude={"embedding_strategy"}, exclude_none=True)
+    # exclude_unset keeps only what the client sent, so nested defaults can't overwrite saved values
+    updates = body.model_dump(exclude={"embedding_strategy"}, exclude_unset=True)
     try:
         cfg = manager.update_config(customer_id, updates)
+    except ValidationError as exc:
+        # The merged config broke a rule (a range, or overlap >= chunk_size): report it as a bad body
+        raise RequestValidationError(
+            [{**err, "loc": ("body", *err["loc"])} for err in exc.errors(include_url=False)]
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {
@@ -160,6 +171,18 @@ def retrieve_chunks(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+def _retrieval_options(body: ChatRequest) -> Dict[str, Any]:
+    return {
+        "retrieval_strategy": body.retrieval_strategy,
+        "top_k": body.top_k,
+        "top_p": body.top_p,
+        "max_candidates": body.max_candidates,
+        "score_threshold": body.score_threshold,
+        "folder_path": body.folder_path,
+        "tags": body.tags,
+    }
+
+
 @router.post("/chat")
 def chat_with_kb(
     body: ChatRequest,
@@ -168,85 +191,24 @@ def chat_with_kb(
 ) -> Dict[str, Any]:
     """Assemble system prompt + retrieved KB context for a customer chat turn."""
     customer_id = current_user["customer_id"]
-    cfg = manager.get_config(customer_id)
-    system_prompt = manager.get_resolved_system_prompt(customer_id)
     try:
-        retrieval = manager.retrieve_context(
-            customer_id=customer_id,
-            query=body.message,
-            retrieval_strategy=body.retrieval_strategy,
-            top_k=body.top_k,
-            top_p=body.top_p,
-            max_candidates=body.max_candidates,
-            score_threshold=body.score_threshold,
-            folder_path=body.folder_path,
-            tags=body.tags,
-        )
+        turn = prepare_chat_turn(manager, customer_id, body.message, **_retrieval_options(body))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    context = retrieval["context"]
-
-    # Build messages for the LLM
-    user_content = (
-        f"Context:\n{context}\n\nQuestion: {body.message}" if context else body.message
-    )
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_content},
-    ]
-
-    # Call Groq LLM — degrade gracefully if not configured
-    llm_model_used: str = cfg.llm_model
-    llm_usage = None
-    if manager.llm_service.is_configured():
-        try:
-            llm_result = manager.llm_service.chat(
-                messages=messages,
-                model=cfg.llm_model,
-                temperature=cfg.temperature,
-                max_tokens=cfg.max_tokens,
-            )
-            answer: str = llm_result["content"]
-            llm_model_used = llm_result.get("model", cfg.llm_model)
-            llm_usage = llm_result.get("usage")
-        except Exception as exc:
-            # Fallback: return context directly so the endpoint never fails
-            if context:
-                answer = (
-                    f"[{cfg.system_prompt.name} | {cfg.system_prompt.tone}]\n"
-                    f"Based on your knowledge base:\n\n{context}"
-                )
-            else:
-                answer = (
-                    f"[{cfg.system_prompt.name} | {cfg.system_prompt.tone}]\n"
-                    "No matching information was found in the knowledge base for your query."
-                )
-            llm_usage = {"error": str(exc)}
-    else:
-        # LLM not configured — return context template
-        if context:
-            answer = (
-                f"[{cfg.system_prompt.name} | {cfg.system_prompt.tone}]\n"
-                f"Based on your knowledge base:\n\n{context}"
-            )
-        else:
-            answer = (
-                f"[{cfg.system_prompt.name} | {cfg.system_prompt.tone}]\n"
-                "No matching information was found in the knowledge base for your query."
-            )
-
+    # Never fails: without a working LLM the answer is the retrieved passages
+    result = complete_chat_turn(manager, turn)
     return {
         "customer_id": customer_id,
         "message": body.message,
-        "system_prompt": system_prompt,
-        "prompt_mode": cfg.system_prompt.mode,
-        "answer": answer,
-        "model": llm_model_used,
-        "usage": llm_usage,
-        "sources": retrieval["results"],
-        "context": context,
-        "messages": messages,
+        "system_prompt": turn.system_prompt,
+        "prompt_mode": turn.config.system_prompt.mode,
+        "answer": result["answer"],
+        "model": result["model"],
+        "usage": result["usage"],
+        "sources": turn.sources,
+        "context": turn.context,
+        "messages": turn.messages,
     }
 
 
@@ -260,8 +222,7 @@ def stream_chat_with_kb(
 
     **Client usage example (JavaScript):**
     ```js
-    const es = new EventSource("/api/rag/chat/stream", { /* POST not natively supported */ });
-    // Use fetch with ReadableStream instead:
+    // EventSource can't POST, so read the stream with fetch:
     const res = await fetch("/api/rag/chat/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer <token>" },
@@ -269,16 +230,20 @@ def stream_chat_with_kb(
     });
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
+    let buffer = "";
     while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        const lines = decoder.decode(value).split("\\n\\n");
-        for (const line of lines) {
-            if (!line.startsWith("data: ")) continue;
-            const payload = line.slice(6);
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\\n\\n");
+        buffer = events.pop();                       // keep a half-received event for later
+        for (const evt of events) {
+            if (!evt.startsWith("data: ")) continue;
+            const payload = evt.slice(6);
             if (payload === "[DONE]") break;
-            const { delta, done: finished, model, usage } = JSON.parse(payload);
-            if (delta) process.stdout.write(delta);   // stream token to UI
+            const { delta, error } = JSON.parse(payload);
+            if (error) throw new Error(error);
+            if (delta) output.textContent += delta;   // stream token to UI
         }
     }
     ```
@@ -286,66 +251,18 @@ def stream_chat_with_kb(
     **SSE event format:**
     - `data: {"delta": "<token>"}` — streamed token
     - `data: {"done": true, "model": "qwen/qwen3.8-27b", "usage": {...}}` — completion metadata
+    - `data: {"error": "<message>"}` — the model failed part-way (sent instead of dropping the connection)
     - `data: [DONE]` — sentinel (stream closed)
     """
-    customer_id = current_user["customer_id"]
-    cfg = manager.get_config(customer_id)
-    system_prompt = manager.get_resolved_system_prompt(customer_id)
-
-    # Retrieve context (non-streaming, fast)
     try:
-        retrieval = manager.retrieve_context(
-            customer_id=customer_id,
-            query=body.message,
-            retrieval_strategy=body.retrieval_strategy,
-            top_k=body.top_k,
-            top_p=body.top_p,
-            max_candidates=body.max_candidates,
-            score_threshold=body.score_threshold,
-            folder_path=body.folder_path,
-            tags=body.tags,
+        turn = prepare_chat_turn(
+            manager, current_user["customer_id"], body.message, **_retrieval_options(body)
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    context = retrieval["context"]
-    user_content = (
-        f"Context:\n{context}\n\nQuestion: {body.message}" if context else body.message
-    )
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_content},
-    ]
-
-    if not manager.llm_service.is_configured():
-        # Groq not configured — emit a single non-streamed fallback event
-        import json as _json
-
-        def _fallback() -> Generator[str, None, None]:
-            fallback_text = (
-                f"[{cfg.system_prompt.name} | {cfg.system_prompt.tone}]\n"
-                + (f"Based on your knowledge base:\n\n{context}" if context else
-                   "No matching information was found in the knowledge base.")
-            )
-            yield f"data: {_json.dumps({'delta': fallback_text})}\n\n"
-            yield f"data: {_json.dumps({'done': True, 'model': cfg.llm_model, 'usage': None})}\n\n"
-            yield "data: [DONE]\n\n"
-
-        return StreamingResponse(_fallback(), media_type="text/event-stream")
-
-    def _stream() -> Generator[str, None, None]:
-        yield from manager.llm_service.stream_chat(
-            messages=messages,
-            model=cfg.llm_model,
-            temperature=cfg.temperature,
-            max_tokens=cfg.max_tokens,
-        )
-
     return StreamingResponse(
-        _stream(),
+        stream_chat_turn(manager, turn),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",   # disable nginx buffering
-        },
+        headers=SSE_HEADERS,
     )

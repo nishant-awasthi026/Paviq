@@ -1,7 +1,8 @@
 lazy from .load_info import load_info, LoadedDocument
-lazy from .create_qdrant_collection import create_qdrant_collection
+lazy from .create_qdrant_collection import create_qdrant_collection, ensure_payload_indexes
 lazy from .retrieve import retrieve, RetrievalList
 lazy from .upsert import (
+    backfill_folder_ancestors,
     get_qdrant_client,
     folder,
     upsert,
@@ -21,8 +22,10 @@ __all__ = [
     "load_info",
     "LoadedDocument",
     "create_qdrant_collection",
+    "ensure_payload_indexes",
     "retrieve",
     "RetrievalList",
+    "backfill_folder_ancestors",
     "get_qdrant_client",
     "folder",
     "upsert",
