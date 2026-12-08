@@ -1,18 +1,13 @@
 import os
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any, Dict, Optional
 
 import bcrypt
 import jwt
-from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from services.auth.db import UserRepository, get_user_repository
-
-_ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
-load_dotenv(_ENV_PATH)
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -23,7 +18,6 @@ def require_jwt_secret() -> str:
     A built-in fallback secret would be readable by anyone with the source,
     letting them sign tokens for any user.
     """
-    load_dotenv(_ENV_PATH)
     secret = os.getenv("JWT_SECRET_KEY")
     if not secret or not secret.strip():
         raise RuntimeError(

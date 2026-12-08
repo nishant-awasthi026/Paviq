@@ -18,6 +18,9 @@ from typing import Iterable, List, Optional, Tuple
 from urllib.parse import urlsplit
 
 MAX_DOMAINS = 20
+# What browsers send as the Origin of a page with no web address: one opened from a file
+# (file://), or one inside a sandboxed frame
+OPAQUE_ORIGIN = "null"
 _LABEL_RE = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 
@@ -71,6 +74,12 @@ def normalize_domain(raw: str) -> str:
     except UnicodeError as exc:
         raise DomainError(f"'{shown}' isn't a valid domain") from exc
 
+    if host == "0.0.0.0":
+        # Servers print it ("running on 0.0.0.0:8000"), and it looks like "allow everything"
+        raise DomainError(
+            "0.0.0.0 isn't a website address, and it doesn't allow every site. Add the address "
+            "shown in your browser's address bar, like localhost:5500 or acme.com"
+        )
     if host == "localhost" or _is_ipv4(host):
         if wildcard:
             raise DomainError("Wildcards work with domain names only, like *.acme.com")
@@ -84,11 +93,16 @@ def normalize_domain(raw: str) -> str:
     return f"{'*.' if wildcard else ''}{host}{f':{port}' if port else ''}"
 
 
-def normalize_domains(raw_entries: Iterable[str]) -> List[str]:
-    """Clean a whole list, dropping duplicates and keeping the customer's order."""
+def normalize_domains(raw_entries: Iterable[str], saved: Iterable[str] = ()) -> List[str]:
+    """Clean a whole list, dropping duplicates and keeping the customer's order.
+
+    Entries in `saved` (the list as stored) are kept as they are: when a rule gets stricter,
+    an entry saved before still lets the customer edit the rest of the list.
+    """
+    kept = set(saved)
     entries: List[str] = []
     for raw in raw_entries:
-        entry = normalize_domain(raw)
+        entry = raw if raw in kept else normalize_domain(raw)
         if entry not in entries:
             entries.append(entry)
     if len(entries) > MAX_DOMAINS:
@@ -98,7 +112,7 @@ def normalize_domains(raw_entries: Iterable[str]) -> List[str]:
 
 def parse_origin(origin: Optional[str]) -> Optional[Tuple[str, Optional[int]]]:
     """Split a browser Origin header into (host, port). None if missing, opaque ("null") or not http(s)."""
-    if not origin or origin.strip().lower() == "null":
+    if not origin or origin.strip().lower() == OPAQUE_ORIGIN:
         return None
     try:
         parts = urlsplit(origin.strip())

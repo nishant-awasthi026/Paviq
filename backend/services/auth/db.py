@@ -1,28 +1,29 @@
+"""User accounts in MongoDB."""
 import os
 import re
+import threading
+import time
 import uuid
+from collections import OrderedDict
 from datetime import datetime, timezone
 from functools import lru_cache
-from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
-from dotenv import load_dotenv
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError
 
 from services.auth.models import UserDocument, UserResponse
 
-_ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
-load_dotenv(_ENV_PATH)
+USER_CACHE_SECONDS = 30   # how long a signed-in user's profile is reused before reading it again
+USER_CACHE_SIZE = 1024    # profiles kept; the least recently used goes first
 
 
 @lru_cache(maxsize=1)
 def get_mongo_client() -> MongoClient:
-    """Create a cached MongoClient from MONGODB_URI in .env."""
-    load_dotenv(_ENV_PATH)
+    """Create a cached MongoClient from MONGODB_URI."""
     uri = os.getenv("MONGODB_URI")
     if not uri:
-        raise ValueError("MONGODB_URI is missing in .env")
+        raise ValueError("MONGODB_URI is not set (backend/.env or the environment)")
     return MongoClient(uri, serverSelectionTimeoutMS=5000)
 
 
@@ -65,6 +66,10 @@ class UserRepository:
 
     def __init__(self, collection: Optional[Any] = None) -> None:
         self._collection = collection
+        # Every signed-in request looks its user up. A short-lived LRU cache saves a database
+        # round trip on almost all of them; a profile change clears the entry at once.
+        self._cache: "OrderedDict[str, Tuple[float, Dict[str, Any]]]" = OrderedDict()
+        self._cache_lock = threading.Lock()
 
     @property
     def collection(self) -> Any:
@@ -113,8 +118,20 @@ class UserRepository:
         return self.collection.find_one({"email": email.strip().lower()})
 
     def get_by_id(self, user_id: str) -> Optional[Dict[str, Any]]:
-        doc = self.collection.find_one({"_id": user_id})
-        return _to_user_response(doc)
+        now = time.monotonic()
+        with self._cache_lock:
+            hit = self._cache.get(user_id)
+            if hit and hit[0] > now:
+                self._cache.move_to_end(user_id)
+                return dict(hit[1])
+        user = _to_user_response(self.collection.find_one({"_id": user_id}))
+        if user:
+            with self._cache_lock:
+                self._cache[user_id] = (now + USER_CACHE_SECONDS, user)
+                self._cache.move_to_end(user_id)
+                while len(self._cache) > USER_CACHE_SIZE:
+                    self._cache.popitem(last=False)
+        return dict(user) if user else None
 
     def update_user(self, user_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         clean_updates = {
@@ -122,6 +139,8 @@ class UserRepository:
         }
         clean_updates["updated_at"] = datetime.now(timezone.utc).isoformat()
         self.collection.update_one({"_id": user_id}, {"$set": clean_updates})
+        with self._cache_lock:
+            self._cache.pop(user_id, None)
         return self.get_by_id(user_id)
 
 

@@ -1,6 +1,7 @@
 from .access import WidgetAccess, WidgetAccessError, canonical_origin, check_widget_access
 from .domains import (
     MAX_DOMAINS,
+    OPAQUE_ORIGIN,
     DomainError,
     entry_for_origin,
     is_origin_allowed,
@@ -10,6 +11,8 @@ from .domains import (
 from .models import (
     PublicChatRequest,
     WidgetAppearance,
+    WidgetEvent,
+    WidgetFeedback,
     WidgetScope,
     WidgetUpdateRequest,
 )
@@ -22,6 +25,7 @@ __all__ = [
     "canonical_origin",
     "check_widget_access",
     "MAX_DOMAINS",
+    "OPAQUE_ORIGIN",
     "DomainError",
     "entry_for_origin",
     "is_origin_allowed",
@@ -29,6 +33,8 @@ __all__ = [
     "normalize_domains",
     "PublicChatRequest",
     "WidgetAppearance",
+    "WidgetEvent",
+    "WidgetFeedback",
     "WidgetScope",
     "WidgetUpdateRequest",
     "RateLimiter",
