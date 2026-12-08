@@ -1,0 +1,12 @@
+{
+  "name": "paviq-landing-css",
+  "private": true,
+  "description": "Builds frontend/landing.css (the landing page's Tailwind stylesheet) from src.css.",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i src.css -o ../../frontend/landing.css --minify",
+    "watch": "tailwindcss -c tailwind.config.js -i src.css -o ../../frontend/landing.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

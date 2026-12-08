@@ -1,188 +1,54 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="motion-safe:scroll-smooth">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Paviq · AI answers grounded in your docs</title>
-  <meta name="description" content="Paviq turns your documents, policies and FAQs into a grounded AI assistant. Tune retrieval in RAG Studio, prove accuracy in the Evaluation Suite, and embed it with one script tag." />
+  <title>Paviq · A chatbot for your website that answers only from your docs</title>
+  <meta name="description" content="Paviq turns your documents, policies and FAQs into an AI chatbot for your website that answers only from them. Upload your files, keep the smart defaults or tune every setting, and embed it with one script tag." />
   <link rel="icon" type="image/png" href="/static/logo-mark.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/static/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/static/tokens.css" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Theme: "System" follows the device; the footer's switch can pin Light or Dark (stored per browser).
+       Dark tokens hang off html[data-theme="dark"], set here before the first paint. -->
   <script>
-    // Every Tailwind colour, font and radius below reads from tokens.css,
-    // the same custom properties the studio's styles.css uses.
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            canvas: "var(--color-canvas)",
-            "surface-1": "var(--color-surface-1)",
-            "surface-2": "var(--color-surface-2)",
-            "surface-3": "var(--color-surface-3)",
-            "surface-4": "var(--color-surface-4)",
-            hairline: "var(--color-hairline)",
-            "hairline-strong": "var(--color-hairline-strong)",
-            ink: "var(--color-ink)",
-            "ink-muted": "var(--color-ink-muted)",
-            "ink-subtle": "var(--color-ink-subtle)",
-            "ink-tertiary": "var(--color-ink-tertiary)",
-            accent: "var(--color-accent)",
-            "on-accent": "var(--color-on-accent)",
-            success: "var(--color-success)",
-            warning: "var(--color-warning)",
-            danger: "var(--color-danger)",
-          },
-          fontFamily: {
-            sans: ["var(--font-sans)"],
-            mono: ["var(--font-mono)"],
-          },
-          borderRadius: {
-            xs: "var(--radius-xs)",
-            sm: "var(--radius-sm)",
-            md: "var(--radius-md)",
-            lg: "var(--radius-lg)",
-            xl: "var(--radius-xl)",
-            xxl: "var(--radius-xxl)",
-          },
-          maxWidth: { container: "var(--container)" },
-        },
-      },
-    };
+    (function () {
+      var KEY = "paviq-landing-theme", root = document.documentElement;
+      var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+      function pref() {
+        try { var v = localStorage.getItem(KEY); return v === "light" || v === "dark" ? v : "system"; } catch (e) { return "system"; }
+      }
+      function apply() { var p = pref(); root.setAttribute("data-theme", p === "system" ? (mq && mq.matches ? "dark" : "light") : p); }
+      apply();
+      if (mq && mq.addEventListener) mq.addEventListener("change", apply);
+      window.paviqTheme = {
+        get: pref,
+        set: function (v) {
+          try { if (v === "system") localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {}
+          apply();
+        }
+      };
+    })();
   </script>
-  <style type="text/tailwindcss">
-    @layer base {
-      body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
-      section[id], [id="demo"] { scroll-margin-top: calc(var(--nav-height) + 16px); }
+  <!-- Motion (GSAP, see landing-motion.js). The hero waits, hidden, for its intro only
+       when motion is allowed, and never past DOMContentLoaded. -->
+  <script>
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      document.documentElement.classList.add("js-motion");
+      document.addEventListener("DOMContentLoaded", function () { document.documentElement.classList.remove("js-motion"); });
     }
-
-    @layer components {
-      .skip-link {
-        position: absolute; left: 16px; top: -48px; z-index: 100;
-        padding: 8px 14px; border-radius: var(--radius-md);
-        background: var(--color-accent); color: var(--color-on-accent); font-weight: 500;
-      }
-      .skip-link:focus { top: 12px; }
-
-      .wrap { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: 20px; }
-      @media (min-width: 768px) { .wrap { padding-inline: 32px; } }
-      .section { padding-block: 64px; }
-      @media (min-width: 768px) { .section { padding-block: var(--space-section); } }
-
-      /* Type scale (fluid between mobile and the token maximum) */
-      .display-xl { font-size: clamp(40px, 1rem + 5.4vw, var(--text-display-xl)); line-height: var(--leading-display-xl); letter-spacing: -0.0375em; font-weight: var(--weight-semibold); }
-      .display-lg { font-size: clamp(32px, 1rem + 3.4vw, var(--text-display-lg)); line-height: var(--leading-display-lg); letter-spacing: -0.032em; font-weight: var(--weight-semibold); }
-      .display-md { font-size: clamp(28px, 1rem + 2vw, var(--text-display-md)); line-height: var(--leading-display-md); letter-spacing: -0.025em; font-weight: var(--weight-semibold); }
-      .headline { font-size: var(--text-headline); line-height: var(--leading-headline); letter-spacing: var(--tracking-headline); font-weight: var(--weight-semibold); }
-      .card-title { font-size: var(--text-card-title); line-height: var(--leading-card-title); letter-spacing: var(--tracking-card-title); font-weight: var(--weight-medium); }
-      .lead { font-size: var(--text-body-lg); line-height: var(--leading-body-lg); color: var(--color-ink-subtle); }
-      .eyebrow { font-size: var(--text-eyebrow); letter-spacing: var(--tracking-eyebrow); font-weight: var(--weight-medium); color: var(--color-ink-subtle); }
-      .mono { font-family: var(--font-mono); font-size: var(--text-mono); }
-
-      /* Buttons: 8px corners, compact padding, teal is the only filled CTA */
-      .btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-        min-height: var(--tap-min); padding: 8px 16px; border-radius: var(--radius-md);
-        font-size: 14px; font-weight: var(--weight-medium); line-height: 1.2; white-space: nowrap;
-        border: 1px solid transparent; cursor: pointer;
-        transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
-      }
-      .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-      .btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
-      .btn-primary:hover { background: var(--color-accent-hover); }
-      .btn-primary:active { background: var(--color-accent-pressed); }
-      .btn-secondary { background: var(--color-surface-1); color: var(--color-ink); border-color: var(--color-hairline-strong); }
-      .btn-secondary:hover { background: var(--color-surface-2); border-color: var(--color-hairline-tertiary); }
-      .btn-ghost { background: transparent; color: var(--color-ink-muted); }
-      .btn-ghost:hover { background: var(--color-surface-2); color: var(--color-ink); }
-      .btn-lg { min-height: 44px; padding: 10px 20px; font-size: 15px; }
-
-      .nav-link { font-size: 14px; color: var(--color-ink-subtle); padding: 8px 10px; border-radius: var(--radius-md); transition: color var(--dur-fast) ease; }
-      .nav-link:hover { color: var(--color-ink); }
-      .text-link { color: var(--color-accent); text-underline-offset: 3px; }
-      .text-link:hover { text-decoration: underline; }
-
-      /* Surfaces */
-      .card { background: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-lg); box-shadow: var(--edge-highlight); }
-      .card-featured { background: var(--color-surface-2); border-color: var(--color-hairline-strong); }
-      .frame { background: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-xl); box-shadow: var(--edge-highlight); overflow: hidden; }
-      .frame-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); }
-      .well { background: var(--color-canvas); border: 1px solid var(--color-hairline); border-radius: var(--radius-md); }
-
-      .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--color-surface-2); color: var(--color-ink-muted); font-size: var(--text-caption); line-height: 1.5; white-space: nowrap; }
-      .dot { width: 6px; height: 6px; border-radius: 9999px; flex-shrink: 0; }
-      .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: var(--radius-sm); background: var(--color-surface-3); border: 1px solid var(--color-hairline); color: var(--color-ink-muted); font-size: var(--text-caption); }
-      .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; margin-inline: 2px; border-radius: var(--radius-xs); background: var(--color-surface-3); border: 1px solid var(--color-hairline-strong); color: var(--color-ink-muted); font-family: var(--font-mono); font-size: 11px; vertical-align: 1px; }
-
-      /* TODO placeholders: deliberately loud so nothing ships unfinished */
-      .todo { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-xs); border: 1px dashed var(--color-warning); background: var(--color-warning-soft); color: var(--color-warning); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.02em; vertical-align: middle; }
-
-      /* Metric bars (eval scorecards) */
-      .bar { height: 6px; border-radius: 9999px; background: var(--color-surface-3); overflow: hidden; }
-      .bar > span { display: block; height: 100%; border-radius: inherit; background: var(--color-ink-muted); }
-
-      .icon { width: 20px; height: 20px; flex-shrink: 0; }
-      .icon-tile { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--color-surface-2); border: 1px solid var(--color-hairline-strong); color: var(--color-ink); }
-
-      /* Code window (structure borrowed from a developer-tool code well) */
-      .code-window { background: var(--color-surface-1); border: 1px solid var(--color-hairline); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-      .code-tabs { display: flex; gap: 2px; overflow-x: auto; padding: 6px; border-bottom: 1px solid var(--color-hairline); background: var(--color-canvas); scrollbar-width: none; }
-      .code-tabs::-webkit-scrollbar { display: none; }
-      .code-tab { flex-shrink: 0; padding: 6px 10px; min-height: 32px; border-radius: var(--radius-sm); font-size: 13px; color: var(--color-ink-subtle); background: transparent; border: 1px solid transparent; cursor: pointer; }
-      .code-tab:hover { color: var(--color-ink); }
-      .code-tab[aria-selected="true"] { background: var(--color-surface-2); color: var(--color-ink); border-color: var(--color-hairline-strong); }
-      .code-panel pre { margin: 0; padding: 20px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; color: var(--color-ink); white-space: pre; tab-size: 2; }
-      .tok-c { color: var(--color-ink-subtle); }
-      .tok-s { color: var(--color-ink-muted); }
-
-      /* FAQ */
-      .faq-item { border-bottom: 1px solid var(--color-hairline); }
-      .faq-item summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; cursor: pointer; font-weight: 500; font-size: 16px; }
-      .faq-item summary::-webkit-details-marker { display: none; }
-      .faq-item summary svg { width: 18px; height: 18px; color: var(--color-ink-subtle); transition: transform var(--dur) var(--ease-out); flex-shrink: 0; }
-      .faq-item[open] summary svg { transform: rotate(180deg); }
-      .faq-item .faq-body { padding: 0 0 20px; color: var(--color-ink-subtle); font-size: 15px; line-height: 1.6; max-width: 68ch; }
-
-      /* Live widget demo */
-      .site-canvas { position: relative; min-height: 560px; padding: 24px; background: var(--color-canvas); }
-      .skeleton-line { height: 10px; border-radius: 9999px; background: var(--color-surface-2); }
-      #demo-chat-window {
-        position: absolute; right: 16px; bottom: 76px; width: min(360px, calc(100% - 32px));
-        display: flex; flex-direction: column; overflow: hidden;
-        background: var(--color-surface-1); border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-float);
-        transform-origin: calc(100% - 22px) calc(100% + 38px);
-        transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur) ease, visibility 0s linear 0s;
-      }
-      #demo-chat-window.is-squeezed {
-        transform: scale(0.08); opacity: 0; visibility: hidden; pointer-events: none;
-        transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur) ease, visibility 0s linear var(--dur-slow);
-      }
-      #corner-bubble-toggle {
-        position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px;
-        min-height: 44px; padding: 6px 14px 6px 6px; border-radius: var(--radius-pill);
-        background: var(--color-surface-2); border: 1px solid var(--color-hairline-strong); color: var(--color-ink);
-        font-size: 13px; font-weight: 500; box-shadow: var(--shadow-float); cursor: pointer;
-      }
-      #corner-bubble-toggle:hover { background: var(--color-surface-3); }
-      .bubble-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9999px; background: var(--color-accent); color: var(--color-on-accent); }
-      .msg { max-width: 88%; padding: 10px 12px; border-radius: var(--radius-lg); font-size: 14px; line-height: 1.5; }
-      .msg-user { align-self: flex-end; background: var(--color-surface-3); border: 1px solid var(--color-hairline-strong); color: var(--color-ink); border-bottom-right-radius: var(--radius-xs); }
-      .msg-bot { align-self: flex-start; background: var(--color-canvas); border: 1px solid var(--color-hairline); color: var(--color-ink-muted); border-bottom-left-radius: var(--radius-xs); }
-      .msg-meta { margin-top: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-subtle); }
-      .suggestion-chip { flex-shrink: 0; padding: 4px 10px; min-height: 30px; border-radius: var(--radius-pill); border: 1px solid var(--color-hairline-strong); background: transparent; color: var(--color-ink-subtle); font-size: 12px; white-space: nowrap; cursor: pointer; }
-      .suggestion-chip:hover { color: var(--color-ink); background: var(--color-surface-2); }
-      .field { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--color-canvas); border: 1px solid var(--color-control-border); color: var(--color-ink); font-size: 14px; }
-      .field::placeholder { color: var(--color-ink-subtle); }
-
-      /* Mobile nav */
-      #mobile-menu[hidden] { display: none; }
-    }
+  </script>
+  <style>
+    .js-motion [aria-labelledby="hero-title"] .wrap > * { opacity: 0; }
+    .faq-item.is-closing[open] summary::before { content: "+"; content: "+" / ""; }
   </style>
+  <script src="/static/vendor/gsap/gsap.min.js" defer></script>
+  <script src="/static/vendor/gsap/ScrollTrigger.min.js" defer></script>
+  <script src="/static/landing-motion.js" defer></script>
+  <!-- Page styles: Tailwind v3, compiled. Source and build steps: tools/landing-css/. -->
+  <link rel="stylesheet" href="/static/landing.css" />
 </head>
-<body class="antialiased">
+<body class="antialiased" id="top">
   <!-- Icon sprite: one stroke style everywhere -->
   <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
     <defs>
@@ -197,10 +63,6 @@
       <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></symbol>
       <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
       <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
-      <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3.5 17a9 9 0 1 1 17 0"/><path d="M12 14l4.5-4.5"/><circle cx="12" cy="14" r="1.2" fill="currentColor"/></symbol>
-      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></symbol>
-      <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
-      <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
     </defs>
   </svg>
 
@@ -209,38 +71,42 @@
   <!-- ================================================================
        1. NAV
   ================================================================= -->
-  <header class="sticky top-0 z-50 border-b border-hairline backdrop-blur" style="background-color: rgba(1, 1, 2, 0.88);">
-    <nav class="wrap flex items-center justify-between gap-4" style="height: var(--nav-height);" aria-label="Main">
-      <a href="/" class="flex items-center shrink-0" aria-label="Paviq home">
-        <img src="/static/logo-lockup.png" alt="Paviq" width="78" height="28" style="height: 28px; width: auto;" />
+  <!-- From 1024px the nav is a fixed column of numbered links on the left; below that, a top bar with a menu -->
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Main">
+      <a href="/" class="site-brand" aria-label="Paviq home">
+        <!-- Lazy: the theme's hidden lockup (display: none) is then never downloaded -->
+        <img class="logo-on-light" src="/static/logo-lockup-ink.png" alt="" width="78" height="28" loading="lazy" />
+        <img class="logo-on-dark" src="/static/logo-lockup.png" alt="" width="78" height="28" loading="lazy" />
       </a>
-      <div class="hidden lg:flex items-center gap-1">
-        <a class="nav-link" href="#product">Product</a>
-        <a class="nav-link" href="#rag-studio">RAG Studio</a>
-        <a class="nav-link" href="#evals">Evals</a>
-        <a class="nav-link" href="#use-cases">Use cases</a>
-        <a class="nav-link" href="#pricing">Pricing</a>
-        <a class="nav-link" href="/docs">Docs</a>
-      </div>
-      <div class="hidden lg:flex items-center gap-2">
-        <a id="nav-signin-link" class="btn btn-ghost" href="/app">Sign in</a>
+      <ul class="side-links">
+        <li><a href="#product">Product</a></li>
+        <li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#rag-studio">RAG Studio</a></li>
+        <li><a href="#use-cases">Use cases</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="/docs">Docs</a></li>
+      </ul>
+      <div class="nav-cta">
+        <a id="nav-signin-link" class="btn btn-secondary" href="/app">Sign in</a>
         <a id="nav-start-link" class="btn btn-primary" href="/app#signup">Start free</a>
+        <button id="mobile-menu-btn" class="btn btn-ghost" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu" style="padding: 0 10px;">
+          <svg class="icon"><use href="#i-menu"/></svg>
+        </button>
       </div>
-      <button id="mobile-menu-btn" class="btn btn-ghost lg:hidden" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
-        <svg class="icon"><use href="#i-menu"/></svg>
-      </button>
     </nav>
-    <div id="mobile-menu" class="lg:hidden border-t border-hairline bg-canvas" hidden>
-      <div class="wrap py-4 flex flex-col gap-1">
-        <a class="nav-link" href="#product">Product</a>
-        <a class="nav-link" href="#rag-studio">RAG Studio</a>
-        <a class="nav-link" href="#evals">Evals</a>
-        <a class="nav-link" href="#use-cases">Use cases</a>
-        <a class="nav-link" href="#pricing">Pricing</a>
-        <a class="nav-link" href="/docs">Docs</a>
-        <div class="grid grid-cols-2 gap-2 pt-3 mt-2 border-t border-hairline">
-          <a class="btn btn-secondary" href="/app">Sign in</a>
-          <a class="btn btn-primary" href="/app#signup">Start free</a>
+    <div id="mobile-menu" class="border-t border-hairline bg-canvas" hidden>
+      <div class="wrap py-4">
+        <ul class="menu-links">
+          <li><a href="#product">Product</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#rag-studio">RAG Studio</a></li>
+          <li><a href="#use-cases">Use cases</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="/docs">Docs</a></li>
+        </ul>
+        <div class="pt-4 mt-3 border-t border-hairline sm:hidden">
+          <a class="btn btn-secondary w-full" href="/app">Sign in</a>
         </div>
       </div>
     </div>
@@ -253,44 +119,44 @@
     ================================================================= -->
     <section class="pt-16 md:pt-24 pb-16 md:pb-24" aria-labelledby="hero-title">
       <div class="wrap">
-        <a href="#rag-studio" class="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 py-1 pl-1 pr-3 text-[13px] text-ink-muted hover:text-ink transition-colors">
-          <span class="rounded-full bg-surface-3 px-2 py-0.5 text-[12px] font-medium text-ink">New</span>
+        <a href="#rag-studio" class="news-link">
+          <span class="news-tag">New</span>
           Agentic Chunking &amp; Gemma-2
-          <svg class="w-3.5 h-3.5"><use href="#i-arrow-right"/></svg>
+          <svg><use href="#i-arrow-right"/></svg>
         </a>
 
         <!--
-          H1 options (from the positioning):
-            1. AI answers grounded in your docs. Proven before they go live.   <- used: names the category and the promise
-            2. Answers only from your content, with the scores to prove it.
-            3. Test your AI assistant's accuracy before your customers do.
+          H1 names the category (a chatbot for your website) and the promise (answers only
+          from your docs), so a first-time reader knows what Paviq is. The subhead carries
+          control and the path to live. Was "Your docs. Your rules. Live in minutes.": it
+          never said chatbot, and "minutes" waits on a timed run (.agents/ui-copy-bank.md).
         -->
-        <h1 id="hero-title" class="display-xl mt-6 max-w-[16ch] md:max-w-[17ch]">AI answers grounded in your docs. Proven before they go live.</h1>
-        <p class="lead mt-6 max-w-[60ch]">Upload your documents, tune how they're retrieved, test accuracy against real questions, then embed a chat widget on your site with one script tag.</p>
+        <h1 id="hero-title" class="display-xl mt-6 max-w-[26ch]"><span class="sm:block">A chatbot for your website</span> that answers only from your docs.</h1>
+        <p class="lead mt-6">Upload your documents, keep the smart defaults or tune every setting, and add it to your site with one script tag.</p>
 
         <div class="mt-8 flex flex-col sm:flex-row gap-3">
           <a href="/app#signup" class="btn btn-primary btn-lg">Start free <svg><use href="#i-arrow-right"/></svg></a>
           <button id="btn-scroll-demo" type="button" class="btn btn-secondary btn-lg">See it answer</button>
         </div>
-        <p class="mt-4 text-[13px] text-ink-subtle">PDF, Word, Excel, PowerPoint, Markdown and text files · Try the demo below without signing up</p>
+        <p class="hint mt-4">PDF, Word, Excel, PowerPoint, Markdown and text files · Try the demo below without signing up</p>
 
-        <!-- Product visual: studio playground + example eval run, built in HTML/CSS -->
-        <div class="frame mt-14 md:mt-16" role="img" aria-label="Paviq Studio showing a grounded answer with cited sources next to an example evaluation run.">
+        <!-- Product visual: studio playground + example setup checklist, built in HTML/CSS -->
+        <div class="frame product mt-12 md:mt-14" role="img" aria-label="Paviq Studio showing a grounded answer with cited sources, next to an example setup that goes from uploading two documents to a live chatbot on acme.com.">
           <div class="frame-bar">
             <span class="mono text-ink-subtle truncate">Paviq Studio · Playground</span>
-            <span class="badge"><span class="dot" style="background: var(--color-success)"></span>Example run</span>
+            <span class="badge"><span class="dot" style="background: var(--color-success)"></span>Example</span>
           </div>
           <div class="grid md:grid-cols-[1fr_300px] lg:grid-cols-[190px_1fr_300px]" aria-hidden="true">
             <!-- mini sidebar -->
             <div class="hidden lg:flex flex-col gap-1 border-r border-hairline p-3 text-[13px]">
               <div class="flex items-center gap-2 px-2 py-2 mb-2">
-                <img src="/static/logo-mark.png" alt="" class="w-5 h-5" />
+                <img src="/static/logo-mark.png" alt="" class="w-5 h-5" width="20" height="20" />
                 <span class="font-medium text-ink">Your workspace</span>
               </div>
-              <span class="px-2 pt-2 pb-1 text-[11px] text-ink-subtle">Build</span>
+              <span class="px-2 pt-2 pb-1 text-[12px] text-ink-subtle">Build</span>
               <span class="flex items-center gap-2 rounded-md px-2 py-1.5 text-ink-subtle"><svg class="w-4 h-4"><use href="#i-folder"/></svg>Knowledge Base</span>
               <span class="flex items-center gap-2 rounded-md px-2 py-1.5 text-ink-subtle"><svg class="w-4 h-4"><use href="#i-sliders"/></svg>Configuration</span>
-              <span class="px-2 pt-3 pb-1 text-[11px] text-ink-subtle">Test</span>
+              <span class="px-2 pt-3 pb-1 text-[12px] text-ink-subtle">Test</span>
               <span class="flex items-center gap-2 rounded-md px-2 py-1.5 bg-surface-2 text-ink"><svg class="w-4 h-4" style="color: var(--color-accent)"><use href="#i-chat"/></svg>Playground</span>
             </div>
             <!-- conversation -->
@@ -311,19 +177,23 @@
                 </div>
               </div>
             </div>
-            <!-- example eval run -->
+            <!-- example setup: from sign-up to live -->
             <div class="border-t md:border-t-0 md:border-l border-hairline p-5 md:p-6 flex flex-col gap-4">
               <div>
-                <div class="text-[13px] font-medium text-ink">Evaluation · Run 13</div>
-                <div class="text-[12px] text-ink-subtle mt-0.5">Support golden set · 50 questions</div>
+                <div class="text-[13px] font-medium text-ink">Setup · acme.com</div>
+                <div class="text-[12px] text-ink-subtle mt-0.5">From sign-up to live</div>
               </div>
-              <dl class="flex flex-col gap-3 text-[13px]">
-                <div><div class="flex justify-between mb-1.5"><dt class="text-ink-muted">Precision</dt><dd class="mono text-ink">0.91</dd></div><div class="bar"><span style="width: 91%"></span></div></div>
-                <div><div class="flex justify-between mb-1.5"><dt class="text-ink-muted">Faithfulness</dt><dd class="mono text-ink">0.96</dd></div><div class="bar"><span style="width: 96%"></span></div></div>
-                <div><div class="flex justify-between mb-1.5"><dt class="text-ink-muted">Correctness</dt><dd class="mono text-ink">0.89</dd></div><div class="bar"><span style="width: 89%"></span></div></div>
-                <div><div class="flex justify-between mb-1.5"><dt class="text-ink-muted">Relevancy</dt><dd class="mono text-ink">0.93</dd></div><div class="bar"><span style="width: 93%"></span></div></div>
-              </dl>
-              <p class="mt-auto pt-3 border-t border-hairline text-[12px] text-ink-subtle">46 of 50 passed · illustrative values</p>
+              <ol class="flex flex-col gap-3.5 text-[13px]">
+                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Upload documents</div><div class="mono text-[12px] text-ink-subtle truncate">refund-policy.pdf, billing-faq.md</div></div></li>
+                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Configuration</div><div class="mono text-[12px] text-ink-subtle">Smart defaults</div></div></li>
+                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Try it in the Playground</div><div class="mono text-[12px] text-ink-subtle">Sources shown</div></div></li>
+                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Allow your website</div><div class="mono text-[12px] text-ink-subtle">acme.com</div></div></li>
+                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Paste one script tag</div><div class="mono text-[12px] text-ink-subtle">&lt;script src="…/widget.js"&gt;</div></div></li>
+              </ol>
+              <p class="mt-auto pt-3 border-t border-hairline flex items-center justify-between gap-3 text-[12px] text-ink-subtle">
+                <span>Example setup</span>
+                <span class="badge"><span class="dot" style="background: var(--color-success)"></span>Live</span>
+              </p>
             </div>
           </div>
         </div>
@@ -333,15 +203,14 @@
     <!-- ================================================================
          3. EMBEDS IN (supported targets only)
     ================================================================= -->
-    <section class="border-y border-hairline" aria-label="Supported platforms">
-      <div class="wrap py-8 flex flex-col md:flex-row md:items-center gap-4 md:gap-10">
-        <span class="eyebrow shrink-0">Embeds in</span>
-        <ul class="flex flex-wrap items-center gap-x-8 gap-y-3 text-[15px] font-medium text-ink-muted">
-          <li class="flex items-center gap-2"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-code"/></svg>HTML</li>
-          <li class="flex items-center gap-2"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-code"/></svg>WordPress</li>
-          <li class="flex items-center gap-2"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-code"/></svg>React Native</li>
-          <li class="flex items-center gap-2"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-code"/></svg>Node.js</li>
-          <li class="flex items-center gap-2"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-code"/></svg>Next.js</li>
+    <section class="section border-t border-hairline" aria-label="Supported platforms">
+      <div class="wrap sec">
+        <p class="sec-label">Embeds in</p>
+        <ul class="platforms">
+          <li>HTML</li>
+          <li>WordPress</li>
+          <li>Node.js</li>
+          <li>Next.js</li>
         </ul>
       </div>
     </section>
@@ -349,16 +218,16 @@
     <!-- ================================================================
          4. PROBLEM -> PROMISE
     ================================================================= -->
-    <section id="product" class="section" aria-labelledby="product-title">
-      <div class="wrap">
+    <section id="product" class="section border-t border-hairline" aria-labelledby="product-title">
+      <div class="wrap sec">
+        <p class="sec-label">Why grounded answers</p>
         <div class="max-w-[720px]">
-          <p class="eyebrow">Why grounded answers</p>
-          <h2 id="product-title" class="display-lg mt-3">Generic chatbots guess. Paviq answers from your sources.</h2>
+          <h2 id="product-title" class="display-lg">Generic chatbots guess. Paviq answers from your sources.</h2>
           <p class="lead mt-5">A general-purpose model will happily fill gaps with something plausible. Paviq retrieves the passages that answer the question, replies from those, and shows where each claim came from.</p>
         </div>
 
-        <div class="grid md:grid-cols-2 gap-4 mt-12">
-          <figure class="card p-6 flex flex-col gap-4">
+        <div class="grid md:grid-cols-2 gap-4 mt-10">
+          <figure class="frame product p-6 flex flex-col gap-4">
             <figcaption class="flex items-center justify-between gap-3">
               <span class="text-[14px] font-medium text-ink-muted">A general chatbot</span>
               <span class="badge"><span class="dot" style="background: var(--color-danger)"></span>Not in your policy</span>
@@ -367,7 +236,7 @@
             <div class="msg msg-bot">Yes! Most purchases can be refunded within 60 days, no questions asked.</div>
             <p class="mt-auto text-[13px] text-ink-subtle">Confident, friendly, and wrong. Nothing tells you where "60 days" came from.</p>
           </figure>
-          <figure class="card card-featured p-6 flex flex-col gap-4">
+          <figure class="frame frame-featured product p-6 flex flex-col gap-4">
             <figcaption class="flex items-center justify-between gap-3">
               <span class="text-[14px] font-medium text-ink">Paviq</span>
               <span class="badge"><span class="dot" style="background: var(--color-success)"></span>From refund-policy.pdf</span>
@@ -385,12 +254,12 @@
          5. HOW IT WORKS
     ================================================================= -->
     <section id="how-it-works" class="section border-t border-hairline" aria-labelledby="how-title">
-      <div class="wrap">
-        <p class="eyebrow">How it works</p>
-        <h2 id="how-title" class="display-md mt-3 max-w-[22ch]">Upload, tune, prove, embed.</h2>
+      <div class="wrap sec">
+        <p class="sec-label">How it works</p>
+        <h2 id="how-title" class="display-md max-w-[28ch]">Upload, tune, test, embed.<br class="hidden sm:inline" /> That's the whole setup.</h2>
 
-        <ol class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-12">
-          <li class="card p-6 flex flex-col">
+        <ol class="steps mt-8">
+          <li class="step">
             <span class="mono text-ink-subtle">01</span>
             <h3 class="card-title mt-4">Upload</h3>
             <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Add PDFs, Word, Excel, PowerPoint, Markdown or plain text, or paste text directly. Organise it in folders and tags.</p>
@@ -399,27 +268,27 @@
               <span class="chip"><svg class="w-3.5 h-3.5"><use href="#i-file"/></svg>faq.md</span>
             </div>
           </li>
-          <li class="card p-6 flex flex-col">
+          <li class="step">
             <span class="mono text-ink-subtle">02</span>
-            <h3 class="card-title mt-4">Tune</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Choose a chunking strategy and embedding model, set top-k and top-p, and shape the system prompt in RAG Studio.</p>
+            <h3 class="card-title mt-4">Tune, or don't</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Smart defaults work out of the box. For more control, choose a chunking strategy and embedding model, set top-k and top-p, and shape the system prompt in RAG Studio.</p>
             <div class="mt-6 well px-3 py-2 flex items-center justify-between text-[12px]" aria-hidden="true">
-              <span class="text-ink-subtle">Chunking</span><span class="mono text-ink">semantic</span>
+              <span class="text-ink-subtle">Default chunking</span><span class="mono text-ink">recursive</span>
             </div>
           </li>
-          <li class="card p-6 flex flex-col">
+          <li class="step">
             <span class="mono text-ink-subtle">03</span>
-            <h3 class="card-title mt-4">Prove</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Run your golden questions in the Evaluation Suite and check precision, faithfulness, correctness and relevancy before launch.</p>
-            <div class="mt-6" aria-hidden="true">
-              <div class="flex justify-between text-[12px] mb-1.5"><span class="text-ink-subtle">Faithfulness</span><span class="mono text-ink">0.96</span></div>
-              <div class="bar"><span style="width: 96%"></span></div>
+            <h3 class="card-title mt-4">Test</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Ask your own questions in the Playground and see the passages behind every answer before anything goes live.</p>
+            <div class="mt-6 well px-3 py-2 flex items-center justify-between gap-3 text-[12px]" aria-hidden="true">
+              <span class="flex items-center gap-2 min-w-0"><span class="cite">1</span><span class="truncate text-ink-muted">refund-policy.pdf</span></span>
+              <span class="mono text-ink-subtle">0.82</span>
             </div>
           </li>
-          <li class="card p-6 flex flex-col">
+          <li class="step">
             <span class="mono text-ink-subtle">04</span>
             <h3 class="card-title mt-4">Embed</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Paste one script tag into your site. A chat bubble appears in the corner and answers from your knowledge base.</p>
+            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Paste one script tag into your site. Add documents or change settings later and your site picks them up, with no new code.</p>
             <div class="mt-6 well px-3 py-2 mono text-[12px] text-ink-muted truncate" aria-hidden="true">&lt;script src="…/widget.js"&gt;</div>
           </li>
         </ol>
@@ -430,30 +299,33 @@
          6. FEATURE GRID (two tile sizes only)
     ================================================================= -->
     <section id="features" class="section border-t border-hairline" aria-labelledby="features-title">
-      <div class="wrap">
+      <div class="wrap sec">
+        <p class="sec-label">Product</p>
         <div class="max-w-[720px]">
-          <p class="eyebrow">Product</p>
-          <h2 id="features-title" class="display-lg mt-3">Everything between your documents and a trustworthy answer.</h2>
+          <h2 id="features-title" class="display-lg">Fast to set up. Flexible when you need it.</h2>
         </div>
 
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-12">
-          <!-- Evaluation Suite (wide) -->
-          <article class="card p-6 md:col-span-2 flex flex-col">
-            <span class="icon-tile"><svg class="icon"><use href="#i-gauge"/></svg></span>
-            <h3 class="card-title mt-5">Evaluation Suite</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle max-w-[56ch]">Build a golden dataset of real questions and expected answers. Every run scores precision, faithfulness, correctness and relevancy, so you can compare configurations side by side.</p>
-            <div class="mt-auto pt-6 grid grid-cols-2 sm:grid-cols-4 gap-3" aria-hidden="true">
-              <div class="well p-3"><div class="text-[12px] text-ink-subtle">Precision</div><div class="mono text-[15px] text-ink mt-1">0.91</div></div>
-              <div class="well p-3"><div class="text-[12px] text-ink-subtle">Faithfulness</div><div class="mono text-[15px] text-ink mt-1">0.96</div></div>
-              <div class="well p-3"><div class="text-[12px] text-ink-subtle">Correctness</div><div class="mono text-[15px] text-ink mt-1">0.89</div></div>
-              <div class="well p-3"><div class="text-[12px] text-ink-subtle">Relevancy</div><div class="mono text-[15px] text-ink mt-1">0.93</div></div>
+        <div class="cells md:grid-cols-2 mt-10">
+          <!-- Metrics (wide) -->
+          <article id="metrics" class="cell md:col-span-2">
+            <h3 class="card-title">Metrics and knowledge gaps</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle max-w-[34em]">See how many chats your assistant handles, when visitors ask and which pages they ask from. Knowledge gaps lists the topics it couldn't answer, so you know which document to add next.</p>
+            <div class="mt-auto pt-6 flex flex-col gap-2" aria-hidden="true">
+              <span class="text-[12px] text-ink-subtle">Knowledge gaps</span>
+              <div class="well px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
+                <span class="truncate text-ink-muted">Discounts for nonprofits</span>
+                <span class="chip shrink-0">Add documents</span>
+              </div>
+              <div class="well px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
+                <span class="truncate text-ink-muted">Shipping to Canada</span>
+                <span class="chip shrink-0">Add documents</span>
+              </div>
             </div>
           </article>
 
           <!-- Knowledge Base -->
-          <article class="card p-6 flex flex-col">
-            <span class="icon-tile"><svg class="icon"><use href="#i-folder"/></svg></span>
-            <h3 class="card-title mt-5">Knowledge Base</h3>
+          <article class="cell">
+            <h3 class="card-title">Knowledge Base</h3>
             <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Nested folders, tags and bulk upload. Re-index everything in one click when you change settings.</p>
             <ul class="mt-auto pt-6 flex flex-col gap-1.5 text-[13px]" aria-hidden="true">
               <li class="flex items-center gap-2 text-ink-muted"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-folder"/></svg>policies</li>
@@ -463,10 +335,9 @@
           </article>
 
           <!-- RAG Studio -->
-          <article id="rag-studio" class="card p-6 flex flex-col">
-            <span class="icon-tile"><svg class="icon"><use href="#i-sliders"/></svg></span>
-            <h3 class="card-title mt-5">RAG Studio</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Fixed, recursive, semantic, late or agentic chunking. all-MiniLM or Gemma-2 embeddings. Reranking, top-k and top-p.</p>
+          <article class="cell">
+            <h3 class="card-title">RAG Studio</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Five chunking strategies and seven embedding models, from lightweight <span class="whitespace-nowrap">all-MiniLM</span> to multilingual <span class="whitespace-nowrap">Gemma-2</span>. <span class="whitespace-nowrap">Top-k</span>, <span class="whitespace-nowrap">top-p</span> and a relevance threshold.</p>
             <div class="mt-auto pt-6 flex flex-wrap gap-1.5" aria-hidden="true">
               <span class="chip">Fixed</span><span class="chip">Recursive</span><span class="chip">Semantic</span><span class="chip">Late</span>
               <span class="chip" style="border-color: var(--color-hairline-tertiary); color: var(--color-ink);">Agentic</span>
@@ -474,9 +345,8 @@
           </article>
 
           <!-- Prompts -->
-          <article class="card p-6 flex flex-col">
-            <span class="icon-tile"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-            <h3 class="card-title mt-5">Prompts</h3>
+          <article class="cell">
+            <h3 class="card-title">Prompts</h3>
             <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Auto-generate a system prompt from your knowledge base, or set the assistant's name, role, tone and instructions yourself.</p>
             <div class="mt-auto pt-6 well px-3 py-2 flex items-center justify-between text-[12px]" aria-hidden="true">
               <span class="text-ink-subtle">Mode</span><span class="mono text-ink">auto · grounded</span>
@@ -484,10 +354,9 @@
           </article>
 
           <!-- Widget -->
-          <article class="card p-6 flex flex-col">
-            <span class="icon-tile"><svg class="icon"><use href="#i-chat"/></svg></span>
-            <h3 class="card-title mt-5">Widget</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">A chat bubble in the bottom corner of any page. HTML, WordPress, React Native, Node.js and Next.js.</p>
+          <article class="cell">
+            <h3 class="card-title">Widget</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">A chat bubble in the corner of any page. Set its title, colour, greeting, theme and suggested questions, and choose which websites may load it.</p>
             <div class="mt-auto pt-6 flex justify-end" aria-hidden="true">
               <span class="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1 pr-3 text-[12px] text-ink">
                 <span class="bubble-icon" style="width: 24px; height: 24px;"><svg class="w-3.5 h-3.5"><use href="#i-chat"/></svg></span>Ask a question
@@ -499,64 +368,56 @@
     </section>
 
     <!-- ================================================================
-         7. EVAL SPOTLIGHT
+         7. RAG STUDIO SPOTLIGHT (defaults vs. your own settings)
     ================================================================= -->
-    <section id="evals" class="section border-t border-hairline" aria-labelledby="evals-title">
-      <div class="wrap">
-        <div class="grid lg:grid-cols-[1fr_1.15fr] gap-12 lg:gap-16 items-start">
+    <section id="rag-studio" class="section border-t border-hairline" aria-labelledby="rag-studio-title">
+      <div class="wrap sec">
+        <p class="sec-label">RAG Studio</p>
+        <div class="max-w-[720px]">
+          <h2 id="rag-studio-title" class="display-lg">Smart defaults. Full control when you want it.</h2>
+          <p class="lead mt-5">Paviq works as soon as your documents are in. When you want more, every step between a question and its answer is a setting you can change and try in the Playground before visitors see it.</p>
+        </div>
+        <div class="grid xl:grid-cols-[1fr_1.1fr] gap-10 items-start mt-10">
           <div>
-            <p class="eyebrow">Evaluation Suite</p>
-            <h2 id="evals-title" class="display-lg mt-3">Prove accuracy before you go live.</h2>
-            <p class="lead mt-5">Paviq runs your golden questions against your current configuration and scores every answer. Change a chunking strategy or a prompt, run it again, and see exactly what moved.</p>
-            <dl class="mt-8 flex flex-col divide-y divide-[color:var(--color-hairline)] border-y border-hairline">
-              <div class="py-4"><dt class="font-medium">Precision</dt><dd class="mt-1 text-[14px] text-ink-subtle">Are the retrieved passages relevant to the question?</dd></div>
-              <div class="py-4"><dt class="font-medium">Faithfulness</dt><dd class="mt-1 text-[14px] text-ink-subtle">Is every claim in the answer supported by those passages?</dd></div>
-              <div class="py-4"><dt class="font-medium">Correctness</dt><dd class="mt-1 text-[14px] text-ink-subtle">Does the answer match the expected answer in your dataset?</dd></div>
-              <div class="py-4"><dt class="font-medium">Relevancy</dt><dd class="mt-1 text-[14px] text-ink-subtle">Does it actually address what was asked?</dd></div>
+            <dl class="flex flex-col divide-y divide-[color:var(--color-hairline)] border-y border-hairline">
+              <div class="py-4"><dt class="font-medium">Chunking</dt><dd class="mt-1 text-[14px] text-ink-subtle">How documents are split into passages: fixed size, recursive, semantic, late, or agentic, where the language model decides.</dd></div>
+              <div class="py-4"><dt class="font-medium">Embeddings</dt><dd class="mt-1 text-[14px] text-ink-subtle">The model that matches questions to passages. Seven to choose from, including multilingual Gemma-2.</dd></div>
+              <div class="py-4"><dt class="font-medium">Retrieval</dt><dd class="mt-1 text-[14px] text-ink-subtle">How many passages each answer draws on: top-k, top-p or both, with an optional relevance threshold.</dd></div>
+              <div class="py-4"><dt class="font-medium">Answer model</dt><dd class="mt-1 text-[14px] text-ink-subtle">The language model that writes each answer, with its temperature and maximum length.</dd></div>
+              <div class="py-4"><dt class="font-medium">Prompt</dt><dd class="mt-1 text-[14px] text-ink-subtle">Written automatically from your documents, or set the assistant's name, role, tone and instructions yourself.</dd></div>
             </dl>
           </div>
 
-          <div class="frame" role="img" aria-label="Example evaluation scorecard comparing two configuration runs across four metrics.">
+          <div class="frame product" role="img" aria-label="Example configuration comparing Paviq's default settings with a customised set: semantic chunking, Gemma-2 embeddings, top-p retrieval, a custom prompt and a lower temperature.">
             <div class="frame-bar">
-              <span class="text-[13px] font-medium text-ink">Example run</span>
-              <span class="text-[12px] text-ink-subtle">Illustrative values, not a benchmark</span>
+              <span class="text-[13px] font-medium text-ink">Configuration</span>
+              <span class="text-[12px] text-ink-subtle">Example</span>
             </div>
             <div class="p-5 md:p-6" aria-hidden="true">
               <div class="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-4 items-center text-[13px]">
-                <span class="text-ink-subtle">Metric</span>
-                <span class="text-ink-subtle text-right">Run 12<br class="sm:hidden" /><span class="hidden sm:inline"> · recursive</span></span>
-                <span class="text-ink text-right">Run 13<br class="sm:hidden" /><span class="hidden sm:inline"> · semantic</span></span>
-                <span class="text-ink-muted">Precision</span><span class="mono text-ink-subtle text-right">0.84</span><span class="mono text-ink text-right">0.91</span>
-                <span class="text-ink-muted">Faithfulness</span><span class="mono text-ink-subtle text-right">0.93</span><span class="mono text-ink text-right">0.96</span>
-                <span class="text-ink-muted">Correctness</span><span class="mono text-ink-subtle text-right">0.81</span><span class="mono text-ink text-right">0.89</span>
-                <span class="text-ink-muted">Relevancy</span><span class="mono text-ink-subtle text-right">0.90</span><span class="mono text-ink text-right">0.93</span>
+                <span class="text-ink-subtle">Setting</span>
+                <span class="text-ink-subtle text-right">Default</span>
+                <span class="text-ink text-right">Yours</span>
+                <span class="text-ink-muted">Chunking</span><span class="mono text-ink-subtle text-right">recursive</span><span class="mono text-ink text-right">semantic</span>
+                <span class="text-ink-muted">Embeddings</span><span class="mono text-ink-subtle text-right">MiniLM-L6</span><span class="mono text-ink text-right">Gemma-2</span>
+                <span class="text-ink-muted">Retrieval</span><span class="mono text-ink-subtle text-right">top-k 5</span><span class="mono text-ink text-right">top-p 0.8</span>
+                <span class="text-ink-muted">Prompt</span><span class="mono text-ink-subtle text-right">auto</span><span class="mono text-ink text-right">custom</span>
+                <span class="text-ink-muted">Temperature</span><span class="mono text-ink-subtle text-right">0.3</span><span class="mono text-ink text-right">0.1</span>
               </div>
-              <div class="mt-6 pt-5 border-t border-hairline flex flex-col gap-2">
-                <span class="text-[12px] text-ink-subtle">Questions · Run 13</span>
-                <div class="well px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
-                  <span class="truncate text-ink-muted">What is the refund window for annual plans?</span>
-                  <span class="badge shrink-0"><span class="dot" style="background: var(--color-success)"></span>Pass</span>
-                </div>
-                <div class="well px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
-                  <span class="truncate text-ink-muted">Can I transfer my licence to a colleague?</span>
-                  <span class="badge shrink-0"><span class="dot" style="background: var(--color-success)"></span>Pass</span>
-                </div>
-                <div class="well px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
-                  <span class="truncate text-ink-muted">Do you offer discounts for nonprofits?</span>
-                  <span class="badge shrink-0"><span class="dot" style="background: var(--color-warning)"></span>Not in docs</span>
-                </div>
+              <div class="mt-6 pt-5 border-t border-hairline flex items-center gap-2 text-[13px] text-ink-muted">
+                <svg class="w-4 h-4 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg>
+                Saved. Nothing to change on your website.
               </div>
             </div>
           </div>
         </div>
 
-        <div class="card mt-12 p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="card mt-10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div class="max-w-[60ch]">
-            <h3 class="card-title">Want an expert to run your evals?</h3>
-            <p class="mt-2 text-[15px] text-ink-subtle">Hire a dedicated eval engineer to build your golden dataset, tune the pipeline and sign off accuracy before launch.</p>
+            <h3 class="card-title">Want a hand with setup?</h3>
+            <p class="mt-2 text-[15px] text-ink-subtle max-w-[34em]">Work with our team to choose the right documents and settings for your content, and go live with confidence.</p>
           </div>
-          <!-- TODO: point to the real sales contact (email or booking link) -->
-          <a href="#contact" class="btn btn-secondary shrink-0">Talk to us <svg><use href="#i-arrow-right"/></svg></a>
+          <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq%20setup%20help" class="btn btn-secondary shrink-0">Talk to us <svg><use href="#i-arrow-right"/></svg></a>
         </div>
       </div>
     </section>
@@ -565,16 +426,16 @@
          8. LIVE WIDGET DEMO + ONE SCRIPT TAG
     ================================================================= -->
     <section id="demo-section" class="section border-t border-hairline" aria-labelledby="demo-title">
-      <div class="wrap">
+      <div class="wrap sec">
+        <p class="sec-label">Live demo</p>
         <div class="max-w-[720px]">
-          <p class="eyebrow">Live in minutes</p>
-          <h2 id="demo-title" class="display-lg mt-3">See it answer. Ship it with one script tag.</h2>
+          <h2 id="demo-title" class="display-lg">See it answer. Ship it with one script tag.</h2>
           <p class="lead mt-5">This is the widget your visitors get. The demo runs in your browser with sample answers; sign up to try it on your own documents.</p>
         </div>
 
-        <div class="grid lg:grid-cols-[1.15fr_1fr] gap-4 mt-12 items-start">
+        <div class="grid gap-4 mt-10 items-start">
           <!-- Demo: a customer's site with the widget in the corner -->
-          <div id="demo" class="frame">
+          <div id="demo" class="frame product">
             <div class="frame-bar">
               <span class="mono text-ink-subtle truncate">your-site.com</span>
               <span class="badge">Corner widget</span>
@@ -593,18 +454,18 @@
               <div id="demo-chat-window" role="dialog" aria-label="Paviq assistant demo">
                 <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-hairline">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <img src="/static/logo-mark.png" alt="" class="w-7 h-7 shrink-0" />
+                    <img src="/static/logo-mark.png" alt="" class="w-7 h-7 shrink-0" width="28" height="28" loading="lazy" />
                     <div class="min-w-0">
                       <div class="text-[14px] font-medium text-ink truncate">Paviq Assistant</div>
-                      <div class="text-[11px] text-ink-subtle">Demo · sample answers</div>
+                      <div class="text-[12px] text-ink-subtle">Demo · sample answers</div>
                     </div>
                   </div>
-                  <button id="demo-reset" type="button" class="btn btn-ghost" style="min-height: 32px; padding: 6px;" aria-label="Reset chat" title="Reset chat">
+                  <button id="demo-reset" type="button" class="btn btn-ghost demo-reset" aria-label="Reset chat" title="Reset chat">
                     <svg><use href="#i-refresh"/></svg>
                   </button>
                 </div>
 
-                <div id="chat-messages" class="flex flex-col gap-3 p-4 overflow-y-auto" style="max-height: 300px;" aria-live="polite">
+                <div id="chat-messages" class="flex flex-col gap-3 p-4 overflow-y-auto" style="max-height: 300px;" role="log" aria-live="polite" aria-label="Demo conversation" tabindex="0">
                   <div class="msg msg-user">Can the assistant answer from our refund policy?</div>
                   <div class="msg msg-bot">Yes. Upload the policy and I'll answer from it and link the section I used. If something isn't covered, I'll say so instead of guessing.<div class="msg-meta">Sample answer</div></div>
                 </div>
@@ -612,7 +473,7 @@
                 <div class="flex gap-1.5 overflow-x-auto px-4 pb-3" style="scrollbar-width: none;">
                   <button type="button" class="suggestion-chip">How do I embed in Next.js?</button>
                   <button type="button" class="suggestion-chip">Which file types can I upload?</button>
-                  <button type="button" class="suggestion-chip">How do you measure accuracy?</button>
+                  <button type="button" class="suggestion-chip">How fast can I go live?</button>
                 </div>
 
                 <div class="flex items-center gap-2 p-3 border-t border-hairline">
@@ -636,7 +497,6 @@
             <div class="code-tabs" role="tablist" aria-label="Embed instructions by platform">
               <button class="code-tab" role="tab" id="tab-html" aria-controls="panel-html" aria-selected="true" tabindex="0">HTML</button>
               <button class="code-tab" role="tab" id="tab-wordpress" aria-controls="panel-wordpress" aria-selected="false" tabindex="-1">WordPress</button>
-              <button class="code-tab" role="tab" id="tab-react-native" aria-controls="panel-react-native" aria-selected="false" tabindex="-1">React Native</button>
               <button class="code-tab" role="tab" id="tab-node" aria-controls="panel-node" aria-selected="false" tabindex="-1">Node.js</button>
               <button class="code-tab" role="tab" id="tab-next" aria-controls="panel-next" aria-selected="false" tabindex="-1">Next.js</button>
             </div>
@@ -655,19 +515,6 @@
   src=<span class="tok-s">"https://cdn.paviq.ai/v1/widget.js"</span>
   data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
   defer&gt;&lt;/script&gt;</code></pre>
-            </div>
-            <div class="code-panel" role="tabpanel" id="panel-react-native" aria-labelledby="tab-react-native" tabindex="0" hidden>
-<pre><code><span class="tok-c">// Renders the widget inside a WebView</span>
-import { WebView } from <span class="tok-s">"react-native-webview"</span>;
-
-const html = `&lt;!doctype html&gt;&lt;html&gt;&lt;body&gt;
-&lt;script src=<span class="tok-s">"https://cdn.paviq.ai/v1/widget.js"</span>
-  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span> defer&gt;&lt;/script&gt;
-&lt;/body&gt;&lt;/html&gt;`;
-
-export function PaviqChat() {
-  return &lt;WebView source={{ html }} originWhitelist={[<span class="tok-s">"*"</span>]} /&gt;;
-}</code></pre>
             </div>
             <div class="code-panel" role="tabpanel" id="panel-node" aria-labelledby="tab-node" tabindex="0" hidden>
 <pre><code><span class="tok-c">// Express: add the tag to the HTML you send</span>
@@ -715,13 +562,13 @@ export default function RootLayout({ children }) {
          9. USE CASES
     ================================================================= -->
     <section id="use-cases" class="section border-t border-hairline" aria-labelledby="use-cases-title">
-      <div class="wrap">
+      <div class="wrap sec">
+        <p class="sec-label">Use cases</p>
         <div class="max-w-[720px]">
-          <p class="eyebrow">Use cases</p>
-          <h2 id="use-cases-title" class="display-lg mt-3">Built for the questions you answer every day.</h2>
+          <h2 id="use-cases-title" class="display-lg">Built for the questions you answer every day.</h2>
         </div>
-        <div class="grid md:grid-cols-3 gap-4 mt-12">
-          <article class="card p-6 flex flex-col">
+        <div class="cells md:grid-cols-3 mt-10">
+          <article class="cell">
             <h3 class="card-title">Customer support</h3>
             <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Deflect repetitive tickets. Answer order, billing and how-to questions from your help centre and policies, with a link to the source.</p>
             <ul class="mt-6 flex flex-col gap-2 text-[14px]">
@@ -730,7 +577,7 @@ export default function RootLayout({ children }) {
             </ul>
             <p class="mt-auto pt-6 text-[13px] text-ink-subtle"><span class="text-ink-muted">Upload:</span> help-centre articles, policies, product docs</p>
           </article>
-          <article class="card p-6 flex flex-col">
+          <article class="cell">
             <h3 class="card-title">Internal policy &amp; HR</h3>
             <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Give employees one place to ask about leave, expenses, benefits and IT, answered from your handbook instead of an inbox.</p>
             <ul class="mt-6 flex flex-col gap-2 text-[14px]">
@@ -739,7 +586,7 @@ export default function RootLayout({ children }) {
             </ul>
             <p class="mt-auto pt-6 text-[13px] text-ink-subtle"><span class="text-ink-muted">Upload:</span> employee handbook, expense policy, IT guides</p>
           </article>
-          <article class="card p-6 flex flex-col">
+          <article class="cell">
             <h3 class="card-title">Education</h3>
             <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Answer applicants and students around the clock from your prospectus, student handbook and course pages.</p>
             <ul class="mt-6 flex flex-col gap-2 text-[14px]">
@@ -753,54 +600,50 @@ export default function RootLayout({ children }) {
     </section>
 
     <!-- ================================================================
-         10. PRICING (all prices and limits are TODO placeholders)
+         10. PRICING (per-plan document and message limits not published yet)
     ================================================================= -->
     <section id="pricing" class="section border-t border-hairline" aria-labelledby="pricing-title">
-      <div class="wrap">
+      <div class="wrap sec">
+        <p class="sec-label">Pricing</p>
         <div class="max-w-[720px]">
-          <p class="eyebrow">Pricing</p>
-          <h2 id="pricing-title" class="display-lg mt-3">Start small. Scale when your answers are proven.</h2>
-          <p class="lead mt-5">Prices and limits below are placeholders. <span class="todo">TODO</span> Replace them before launch.</p>
+          <h2 id="pricing-title" class="display-lg">Start small. Scale as your questions grow.</h2>
+          <p class="lead mt-5">Start on the free plan and upgrade when you need more.</p>
         </div>
-        <div class="grid md:grid-cols-3 gap-4 mt-12">
-          <article class="card p-6 flex flex-col">
+        <div class="cells md:grid-cols-3 mt-10">
+          <article class="cell">
             <h3 class="headline">Starter</h3>
             <p class="mt-2 text-[14px] text-ink-subtle">For one site getting started with grounded answers.</p>
-            <p class="mt-6 flex items-baseline gap-2"><span class="display-md">$<span class="todo" style="font-size: 16px;">TODO</span></span><span class="text-[14px] text-ink-subtle">/ month</span></p>
+            <p class="mt-6 flex items-baseline gap-2"><span class="display-md">Free</span></p>
             <a href="/app#signup" class="btn btn-secondary mt-6">Start free</a>
             <ul class="mt-6 pt-6 border-t border-hairline flex flex-col gap-3 text-[14px] text-ink-muted">
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg><span><span class="todo">TODO</span> documents</span></li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg><span><span class="todo">TODO</span> messages / month</span></li>
               <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Knowledge Base and RAG Studio</li>
+              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Playground with sources for every answer</li>
               <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>One embedded widget</li>
             </ul>
           </article>
-          <article class="card card-featured p-6 flex flex-col">
+          <article class="cell cell-featured">
             <div class="flex items-center justify-between gap-3">
               <h3 class="headline">Growth</h3>
               <span class="badge">Recommended</span>
             </div>
-            <p class="mt-2 text-[14px] text-ink-subtle">For teams going live with measured accuracy.</p>
-            <p class="mt-6 flex items-baseline gap-2"><span class="display-md">$<span class="todo" style="font-size: 16px;">TODO</span></span><span class="text-[14px] text-ink-subtle">/ month</span></p>
+            <p class="mt-2 text-[14px] text-ink-subtle">For teams with more documents and more questions.</p>
+            <p class="mt-6 flex items-baseline gap-2"><span class="display-md">$20</span><span class="text-[14px] text-ink-subtle">/ month</span></p>
             <a href="/app#signup" class="btn btn-primary mt-6">Choose Growth</a>
             <ul class="mt-6 pt-6 border-t border-hairline-strong flex flex-col gap-3 text-[14px] text-ink-muted">
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg><span><span class="todo">TODO</span> documents</span></li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg><span><span class="todo">TODO</span> messages / month</span></li>
               <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Everything in Starter</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Evaluation Suite</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg><span><span class="todo">TODO</span> widgets</span></li>
+              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Higher document and message limits</li>
             </ul>
           </article>
-          <article class="card p-6 flex flex-col">
+          <article class="cell">
             <h3 class="headline">Enterprise</h3>
             <p class="mt-2 text-[14px] text-ink-subtle">For organisations with security reviews and high volume.</p>
             <p class="mt-6 display-md">Custom</p>
-            <!-- TODO: point to the real sales contact -->
-            <a href="#contact" class="btn btn-secondary mt-6">Talk to us</a>
+            <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq%20Enterprise%20plan" class="btn btn-secondary mt-6">Talk to us</a>
             <ul class="mt-6 pt-6 border-t border-hairline flex flex-col gap-3 text-[14px] text-ink-muted">
               <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Everything in Growth</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Optional dedicated eval engineer</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg><span><span class="todo">TODO</span> security and compliance terms (SSO, DPA, SLA)</span></li>
+              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Price and limits set with you</li>
+              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Talk to us and we'll send an access code to activate your plan</li>
+              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Optional hands-on setup help</li>
             </ul>
           </article>
         </div>
@@ -811,43 +654,45 @@ export default function RootLayout({ children }) {
          11. FAQ
     ================================================================= -->
     <section id="faq" class="section border-t border-hairline" aria-labelledby="faq-title">
-      <div class="wrap grid lg:grid-cols-[1fr_2fr] gap-10 lg:gap-16">
-        <div>
-          <p class="eyebrow">FAQ</p>
-          <h2 id="faq-title" class="display-md mt-3">Questions buyers ask us.</h2>
-        </div>
-        <div class="border-t border-hairline">
+      <div class="wrap sec">
+        <p class="sec-label">FAQ</p>
+        <h2 id="faq-title" class="display-md">Questions buyers ask us.</h2>
+        <div class="border-t border-hairline mt-8">
           <details class="faq-item">
-            <summary>Will it make things up?<svg><use href="#i-chevron-down"/></svg></summary>
-            <div class="faq-body">Paviq answers from passages retrieved from your knowledge base and is instructed to say when the answer isn't there. You don't have to take that on trust: the Evaluation Suite measures faithfulness on your own questions before you go live.</div>
+            <summary>Will it make things up?</summary>
+            <div class="faq-body">Paviq answers from passages retrieved from your knowledge base and is instructed to say when the answer isn't there. You can check this yourself: the Playground shows the passages behind every answer before you go live, and the knowledge gaps report lists the topics it couldn't answer once it's on your site.</div>
           </details>
           <details class="faq-item">
-            <summary>What happens to our documents and data?<svg><use href="#i-chevron-down"/></svg></summary>
-            <div class="faq-body"><span class="todo">TODO</span> Describe where documents are stored, encryption, retention, whether data is used for training, and sub-processors such as the LLM provider. Only include claims you can verify.</div>
+            <summary>What happens to our documents and data?</summary>
+            <div class="faq-body">Your documents are kept in their own collection, separate from other customers', and deleting one removes it from your assistant's answers. The widget loads only on websites you add; requests from anywhere else are refused. Conversations are kept for 90 days after their last message and then deleted, and you can delete any of them sooner in the studio. To write each answer, the question and the matching passages are sent to the answer model, which runs on Groq.</div>
           </details>
           <details class="faq-item">
-            <summary>Which file types can I upload?<svg><use href="#i-chevron-down"/></svg></summary>
+            <summary>Which file types can I upload?</summary>
             <div class="faq-body">PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Markdown and plain text. You can also paste text directly, and organise everything into folders and tags.</div>
           </details>
           <details class="faq-item">
-            <summary>How long does setup take?<svg><use href="#i-chevron-down"/></svg></summary>
-            <div class="faq-body">Embedding the widget is one script tag and takes a couple of minutes. Most of the work is choosing the right documents and writing the golden questions you'll test against.</div>
+            <summary>How long does setup take?</summary>
+            <div class="faq-body">Four steps, and the only code is one script tag. Upload your documents, try a few questions in the Playground, add your website to the allowed list and paste the tag. Documents you add and settings you change later reach your site without touching the code again.</div>
           </details>
           <details class="faq-item">
-            <summary>Does it work in other languages?<svg><use href="#i-chevron-down"/></svg></summary>
-            <div class="faq-body">Gemma-2 embeddings are multilingual, while the all-MiniLM models are tuned for English, so pick the model that matches your content in RAG Studio. <span class="todo">TODO</span> Confirm which answer languages you officially support.</div>
+            <summary>Do I have to change any settings?</summary>
+            <div class="faq-body">No. The defaults work for most documents, and Auto mode writes the assistant's prompt from your knowledge base. Chunking, embedding models, retrieval and the prompt are there for when you want more control.</div>
           </details>
           <details class="faq-item">
-            <summary>Can I control what it says?<svg><use href="#i-chevron-down"/></svg></summary>
+            <summary>Does it work in other languages?</summary>
+            <div class="faq-body">Gemma-2 embeddings are multilingual, while the all-MiniLM models are tuned for English, so pick the model that matches your content in RAG Studio.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Can I control what it says?</summary>
             <div class="faq-body">Yes. Set the assistant's name, role, tone and custom instructions, or auto-generate a prompt from your knowledge base. You can also limit answers to specific folders or tags.</div>
           </details>
           <details class="faq-item">
-            <summary>Do I need engineers to set it up?<svg><use href="#i-chevron-down"/></svg></summary>
-            <div class="faq-body">No code is needed to upload documents or configure retrieval. Embedding is a single script tag. If you'd like help with evaluation, you can hire a dedicated eval engineer.</div>
+            <summary>Do I need engineers to set it up?</summary>
+            <div class="faq-body">No. Uploading documents and changing settings happen in the studio, with no code. Embedding is a single script tag that anyone who can edit your site can paste.</div>
           </details>
           <details class="faq-item">
-            <summary>How is it priced?<svg><use href="#i-chevron-down"/></svg></summary>
-            <div class="faq-body"><span class="todo">TODO</span> Explain the pricing model (per message, per document or per seat) and what happens when a limit is reached.</div>
+            <summary>How is it priced?</summary>
+            <div class="faq-body">Starter is free. Growth is $20 a month. Enterprise is priced with you: talk to us, and once your plan is agreed we send you an access code to activate it.</div>
           </details>
         </div>
       </div>
@@ -858,15 +703,14 @@ export default function RootLayout({ children }) {
     ================================================================= -->
     <section id="contact" class="pb-16 md:pb-24" aria-labelledby="cta-title">
       <div class="wrap">
-        <div class="card p-8 md:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div class="band flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div class="max-w-[52ch]">
-            <h2 id="cta-title" class="display-md">Put grounded answers on your site.</h2>
-            <p class="lead mt-4">Upload a few documents, test the answers, and embed when you're confident.</p>
+            <h2 id="cta-title" class="display-md">Build your docs chatbot free.</h2>
+            <p class="lead mt-4">Upload a few documents, try the answers in the Playground, and paste one script tag when you're happy.</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-3 shrink-0">
             <a href="/app#signup" class="btn btn-primary btn-lg">Start free <svg><use href="#i-arrow-right"/></svg></a>
-            <!-- TODO: replace with the real sales email or booking link -->
-            <a href="#" class="btn btn-secondary btn-lg">Talk to us</a>
+            <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq" class="btn btn-secondary btn-lg">Talk to us</a>
           </div>
         </div>
       </div>
@@ -875,54 +719,113 @@ export default function RootLayout({ children }) {
 
   <!-- ================================================================
        FOOTER
-       TODO: pages that don't exist yet link to "#": Changelog, Status,
-       About, Careers, Contact, Privacy, Terms, Security.
+       Changelog, Privacy and Terms links return once those pages exist.
+       The status line asks /health/db (database and vector store) once, as the footer nears view.
   ================================================================= -->
-  <footer class="border-t border-hairline">
-    <div class="wrap py-16 grid grid-cols-2 md:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] gap-10">
-      <div class="col-span-2 md:col-span-1">
-        <img src="/static/logo-lockup.png" alt="Paviq" style="height: 28px; width: auto;" width="78" height="28" />
-        <p class="mt-4 text-[13px] text-ink-subtle max-w-[34ch]">Plug-and-play AI Virtual Interface for Queries. Grounded answers from your own documents.</p>
-      </div>
-      <nav aria-label="Product">
-        <h3 class="text-[13px] font-medium text-ink">Product</h3>
-        <ul class="mt-4 flex flex-col gap-3 text-[13px] text-ink-subtle">
-          <li><a class="hover:text-ink" href="#features">Knowledge Base</a></li>
-          <li><a class="hover:text-ink" href="#rag-studio">RAG Studio</a></li>
-          <li><a class="hover:text-ink" href="#evals">Evaluation Suite</a></li>
-          <li><a class="hover:text-ink" href="#demo-section">Widget</a></li>
-          <li><a class="hover:text-ink" href="#pricing">Pricing</a></li>
-        </ul>
-      </nav>
-      <nav aria-label="Resources">
-        <h3 class="text-[13px] font-medium text-ink">Resources</h3>
-        <ul class="mt-4 flex flex-col gap-3 text-[13px] text-ink-subtle">
-          <li><a class="hover:text-ink" href="/docs">API reference</a></li>
-          <li><a class="hover:text-ink" href="#faq">FAQ</a></li>
-          <li><a class="hover:text-ink" href="#">Changelog</a></li>
-          <li><a class="hover:text-ink" href="#">Status</a></li>
-        </ul>
-      </nav>
-      <nav aria-label="Company">
-        <h3 class="text-[13px] font-medium text-ink">Company</h3>
-        <ul class="mt-4 flex flex-col gap-3 text-[13px] text-ink-subtle">
-          <li><a class="hover:text-ink" href="#">About</a></li>
-          <li><a class="hover:text-ink" href="#">Careers</a></li>
-          <li><a class="hover:text-ink" href="#">Contact</a></li>
-        </ul>
-      </nav>
-      <nav aria-label="Legal">
-        <h3 class="text-[13px] font-medium text-ink">Legal</h3>
-        <ul class="mt-4 flex flex-col gap-3 text-[13px] text-ink-subtle">
-          <li><a class="hover:text-ink" href="#">Privacy</a></li>
-          <li><a class="hover:text-ink" href="#">Terms</a></li>
-          <li><a class="hover:text-ink" href="#">Security</a></li>
-        </ul>
-      </nav>
+  <footer class="site-footer">
+    <nav class="footer-links" aria-label="Footer">
+      <ul>
+        <li><a href="/docs"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>API reference</a></li>
+        <li><a href="#faq"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>FAQ</a></li>
+        <li><a href="mailto:nishant.officialpost@gmail.com"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>Contact</a></li>
+        <li class="footer-status" id="footer-status" data-state="checking">
+          <span class="status-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span><span class="sr-only">Service status: </span><span id="footer-status-label">Checking</span></span>
+        </li>
+      </ul>
+    </nav>
+    <div class="footer-controls" role="group" aria-label="Theme and page">
+      <button type="button" id="theme-cycle" data-current="system" aria-label="Theme: System. Switch to Light">
+        <svg class="ic-system" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="2.5" width="12.5" height="8.5" /><path d="M5 13.75h6M8 11v2.75" /></svg>
+        <svg class="ic-light" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.5" /><path d="M8 1.25v2M8 12.75v2M1.25 8h2M12.75 8h2M3.2 3.2l1.45 1.45M11.35 11.35l1.45 1.45M12.8 3.2l-1.45 1.45M4.65 11.35L3.2 12.8" /></svg>
+        <svg class="ic-dark" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z" stroke-linejoin="round" /></svg>
+      </button>
+      <a href="#top" aria-label="Back to top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5V2.75M3.75 7L8 2.75 12.25 7" /></svg></a>
     </div>
-    <div class="wrap py-6 border-t border-hairline flex flex-col sm:flex-row justify-between gap-2 text-[12px] text-ink-subtle">
-      <span>© <span id="year">2026</span> Paviq</span>
-      <span>Grounded answers, measured before launch.</span>
+    <p class="footer-copy">&copy;<span id="year">2026</span> Paviq</p>
+    <div class="footer-mark" id="footer-mark">
+        <svg class="wordmark-art" viewBox="0 0 126 48" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">
+          <defs>
+            <pattern id="wm-hatch" width="0.8" height="0.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="0.8" /></pattern>
+          </defs>
+          <g class="wm-letter" style="--i:0">
+            <path class="wm-fill" fill-rule="evenodd" d="M0 12 L24 12 L24 42 L6 42 L6 48 L0 48 Z M6 18 L18 18 L18 36 L6 36 Z" />
+            <path class="wm-line wm-guide" pathLength="1" d="M6 24 L18 24" />
+            <path class="wm-line" pathLength="1" d="M0 12 L24 12 L24 42 L6 42 L6 48 L0 48 Z M6 18 L18 18 L18 36 L6 36 Z" />
+            <rect class="wm-node" style="--at:0.000" x="-0.35" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.133" x="23.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.300" x="23.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.400" x="5.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.433" x="5.65" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.467" x="-0.35" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.667" x="5.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.733" x="17.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.833" x="17.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.900" x="5.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.150" x="5.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.550" x="17.65" y="23.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:1">
+            <path class="wm-fill" fill-rule="evenodd" d="M30 12 L54 12 L54 42 L30 42 L30 24 L48 24 L48 18 L30 18 Z M36 30 L48 30 L48 36 L36 36 Z" />
+            <path class="wm-line" pathLength="1" d="M30 12 L54 12 L54 42 L30 42 L30 24 L48 24 L48 18 L30 18 Z M36 30 L48 30 L48 36 L36 36 Z" />
+            <rect class="wm-node" style="--at:0.000" x="29.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.133" x="53.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.300" x="53.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.433" x="29.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.533" x="29.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.633" x="47.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.667" x="47.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.767" x="29.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.800" x="35.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.867" x="47.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.900" x="47.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.967" x="35.65" y="35.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:2">
+            <path class="wm-fill" fill-rule="evenodd" d="M60 12 L66 12 L66 30 L72 36 L78 30 L78 12 L84 12 L84 33 L75 42 L69 42 L60 33 Z" />
+            <path class="wm-line" pathLength="1" d="M60 12 L66 12 L66 30 L72 36 L78 30 L78 12 L84 12 L84 33 L75 42 L69 42 L60 33 Z" />
+            <rect class="wm-node" style="--at:0.000" x="59.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.043" x="65.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.173" x="65.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.235" x="71.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.296" x="77.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.426" x="77.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.469" x="83.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.621" x="83.65" y="32.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.713" x="74.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.756" x="68.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.848" x="59.65" y="32.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:3">
+            <path class="wm-fill" fill-rule="evenodd" d="M90 12 L96 12 L96 42 L90 42 Z M90 0 L96 0 L96 6 L90 6 Z" />
+            <path class="wm-line" pathLength="1" d="M90 12 L96 12 L96 42 L90 42 Z M90 0 L96 0 L96 6 L90 6 Z" />
+            <rect class="wm-node" style="--at:0.000" x="89.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.062" x="95.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.375" x="95.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.438" x="89.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.750" x="89.65" y="-0.35" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.812" x="95.65" y="-0.35" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.875" x="95.65" y="5.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.938" x="89.65" y="5.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:4">
+            <path class="wm-fill" fill-rule="evenodd" d="M102 12 L126 12 L126 48 L120 48 L120 42 L102 42 Z M108 18 L120 18 L120 36 L108 36 Z" />
+            <path class="wm-line wm-guide" pathLength="1" d="M108 24 L120 24" />
+            <path class="wm-line" pathLength="1" d="M102 12 L126 12 L126 48 L120 48 L120 42 L102 42 Z M108 18 L120 18 L120 36 L108 36 Z" />
+            <rect class="wm-node" style="--at:0.000" x="101.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.133" x="125.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.333" x="125.65" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.367" x="119.65" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.400" x="119.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.500" x="101.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.667" x="107.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.733" x="119.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.833" x="119.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.900" x="107.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.150" x="107.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.550" x="119.65" y="23.65" width="0.7" height="0.7" />
+          </g>
+        </svg>
     </div>
   </footer>
 
@@ -937,6 +840,82 @@ export default function RootLayout({ children }) {
       }
       const year = document.getElementById("year");
       if (year) year.textContent = new Date().getFullYear();
+
+      // Footer: theme switch (System -> Light -> Dark)
+      const themeBtn = document.getElementById("theme-cycle");
+      const THEMES = ["system", "light", "dark"];
+      const THEME_NAMES = { system: "System", light: "Light", dark: "Dark" };
+      function renderTheme() {
+        const cur = window.paviqTheme ? window.paviqTheme.get() : "system";
+        const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+        themeBtn.dataset.current = cur;
+        themeBtn.setAttribute("aria-label", `Theme: ${THEME_NAMES[cur]}. Switch to ${THEME_NAMES[next]}`);
+      }
+      if (themeBtn && window.paviqTheme) {
+        themeBtn.addEventListener("click", () => {
+          const cur = window.paviqTheme.get();
+          window.paviqTheme.set(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+          renderTheme();
+        });
+        renderTheme();
+      }
+
+      // Footer: live status (the API, its database and its vector store), asked once when the footer nears view
+      const status = document.getElementById("footer-status");
+      const statusLabel = document.getElementById("footer-status-label");
+      let statusAsked = false;
+      function setStatus(state, label) { status.dataset.state = state; statusLabel.textContent = label; }
+      function askStatus() {
+        if (statusAsked || !status) return;
+        statusAsked = true;
+        const ctl = "AbortController" in window ? new AbortController() : null;
+        const timer = ctl && setTimeout(() => ctl.abort(), 8000);
+        fetch("/health/db", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+          .then((r) => (r.ok ? setStatus("ok", "Normal") : setStatus("degraded", "Degraded")))
+          .catch((e) => (e && e.name === "AbortError" ? setStatus("degraded", "Degraded") : setStatus("offline", "Offline")))
+          .finally(() => timer && clearTimeout(timer));
+      }
+
+      // Footer: the wordmark draws itself as the visitor scrolls down to it (static under reduced motion)
+      const mark = document.getElementById("footer-mark");
+      const art = mark && mark.querySelector("svg");
+      function sizeHatch() {
+        const w = art.getBoundingClientRect().width;
+        if (!w) return;
+        const unit = 126 / w;                       // viewBox units per CSS pixel
+        const gap = (4.5 * unit).toFixed(3);        // a hatch line every ~4.5px at any size
+        const pattern = art.querySelector("pattern");
+        pattern.setAttribute("width", gap);
+        pattern.setAttribute("height", gap);
+        pattern.querySelector("line").setAttribute("y2", gap);
+        mark.style.setProperty("--wm-hairline", `${unit.toFixed(4)}px`);
+      }
+      // The observer's first report comes after the page's own first layout. Measuring here,
+      // mid-parse, forced that whole layout early: up to 0.7 s on a slow phone.
+      if (art) {
+        if ("ResizeObserver" in window) new ResizeObserver(sizeHatch).observe(art);
+        else sizeHatch();
+      }
+      const footer = document.querySelector(".site-footer");
+      if ("IntersectionObserver" in window) {
+        const wantsMotion = mark && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+        if (wantsMotion) mark.dataset.armed = "";
+        new IntersectionObserver((entries, io) => {
+          if (entries.some((e) => e.isIntersecting)) { askStatus(); io.disconnect(); }
+        }, { rootMargin: "300px 0px" }).observe(footer);
+        if (wantsMotion) {
+          // Start only once the drawing is (nearly) all on screen, so the whole of it is seen; reset when it has
+          // left the screen, so it draws again the next time the visitor scrolls down to it
+          new IntersectionObserver((entries) => {
+            const e = entries[entries.length - 1];
+            const inView = e.intersectionRatio >= 0.9 || e.intersectionRect.height >= window.innerHeight * 0.6;
+            if (inView && !mark.hasAttribute("data-play")) mark.dataset.play = "";
+            else if (!e.isIntersecting) delete mark.dataset.play;
+          }, { threshold: [0, 0.25, 0.5, 0.75, 0.9, 1] }).observe(mark);
+        }
+      } else {
+        askStatus();
+      }
 
       // Mobile menu
       const menuBtn = document.getElementById("mobile-menu-btn");
@@ -1016,7 +995,8 @@ export default function RootLayout({ children }) {
 
       // "See it answer": scroll to the demo and make sure the chat is open
       document.getElementById("btn-scroll-demo").addEventListener("click", () => {
-        document.getElementById("demo").scrollIntoView({ behavior: "smooth", block: "start" });
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.getElementById("demo").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
         setChatOpen(true);
         setTimeout(() => document.getElementById("demo-input").focus({ preventScroll: true }), 400);
       });
@@ -1050,8 +1030,14 @@ export default function RootLayout({ children }) {
         if (q.includes("file") || q.includes("upload") || q.includes("pdf")) {
           return "You can upload PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Markdown and plain-text files, or paste text directly, then organise them into folders and tags.";
         }
-        if (q.includes("accura") || q.includes("eval") || q.includes("measure") || q.includes("golden")) {
-          return "The Evaluation Suite runs your golden questions against your configuration and scores precision, faithfulness, correctness and relevancy, so you can check accuracy before going live.";
+        if (q.includes("fast") || q.includes("live") || q.includes("long") || q.includes("setup") || q.includes("set up")) {
+          return "Four steps: upload your documents, keep the default settings or adjust them, add your website to the allowed list and paste one script tag. Later changes reach your site without new code.";
+        }
+        if (q.includes("setting") || q.includes("config") || q.includes("tune") || q.includes("change") || q.includes("control")) {
+          return "Yes. Keep the defaults or choose how documents are split, which embedding model matches questions to passages, how many passages each answer uses, and the assistant's name, role and tone.";
+        }
+        if (q.includes("accura") || q.includes("trust") || q.includes("make things up") || q.includes("wrong")) {
+          return "I answer only from the passages I find in your documents, and the Playground shows which ones I used. When your documents don't cover a question, I say so instead of guessing.";
         }
         return "On your site, I'd answer this from the documents in your knowledge base and link the sources I used. This demo only has sample answers, so sign up to try it on your own documents.";
       }

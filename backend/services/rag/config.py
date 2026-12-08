@@ -3,17 +3,19 @@ import re
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Literal, Optional, Sequence, Tuple
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from services.knowledge_base.vectors import clean_folder
 from services.llm.groq_client import get_default_groq_model
-from services.rag.agentic_chunking import agentic_chunking
-from services.rag.fixed_chunking import fixed_chunking
-from services.rag.high_embedding import high_embedding
-from services.rag.late_chunking import late_chunking
-from services.rag.low_embedding import low_embedding
-from services.rag.recursive_chunking import recursive_chunking
-from services.rag.semantic_chunking import semantic_chunking
+from services.rag.chunking import (
+    agentic_chunking,
+    fixed_chunking,
+    late_chunking,
+    recursive_chunking,
+    semantic_chunking,
+)
+from services.rag.embedding import embed
 
 ChunkingStrategy = Literal["fixed", "recursive", "semantic", "late", "agentic"]
 RetrievalStrategy = Literal["top_k", "top_p", "both"]
@@ -234,143 +236,107 @@ def get_embedding_model_info(model_name: str) -> Dict[str, Any]:
 
 
 def get_chunker(
-    cfg: ChunkingConfig,
-    llm_caller: Optional[Callable[[str], str]] = None,
-) -> Callable[[str], Sequence[str]]:
-    """Build a chunker callable from a ChunkingConfig."""
-    strategy = cfg.strategy
-    if strategy == "fixed":
-        return lambda text: fixed_chunking(
-            text, chunk_size=cfg.chunk_size, chunk_overlap=cfg.chunk_overlap
-        )
-    if strategy == "recursive":
-        return lambda text: recursive_chunking(
-            text,
-            chunk_size=cfg.chunk_size,
-            chunk_overlap=cfg.chunk_overlap,
-            separators=cfg.separators,
-        )
-    if strategy == "semantic":
-        return lambda text: semantic_chunking(
-            text,
-            max_chunk_size=cfg.max_chunk_size,
-            min_chunk_size=cfg.min_chunk_size,
-        )
-    if strategy == "late":
-        return lambda text: late_chunking(
-            text, chunk_size=cfg.chunk_size, chunk_overlap=cfg.chunk_overlap
-        )
-    if strategy == "agentic":
-        return lambda text: agentic_chunking(
-            text, max_chunk_size=cfg.max_chunk_size, llm_caller=llm_caller
-        )
-    raise ValueError(f"Unsupported chunking strategy: {strategy}")
+    cfg: ChunkingConfig, llm_caller: Optional[Callable[[str], str]] = None
+) -> Callable[[str], List[str]]:
+    """The configured chunking strategy, as a function of the text."""
+    strategies: Dict[str, Callable[[str], List[str]]] = {
+        "fixed": lambda text: fixed_chunking(text, cfg.chunk_size, cfg.chunk_overlap),
+        "recursive": lambda text: recursive_chunking(text, cfg.chunk_size, cfg.chunk_overlap, cfg.separators),
+        "semantic": lambda text: semantic_chunking(text, cfg.max_chunk_size, cfg.min_chunk_size),
+        "late": lambda text: late_chunking(text, cfg.chunk_size, cfg.chunk_overlap),
+        "agentic": lambda text: agentic_chunking(text, cfg.max_chunk_size, llm_caller),
+    }
+    return strategies[cfg.strategy]
 
 
-def get_embedder(
-    model_name: str,
-) -> Tuple[Callable[[Sequence[str]], Sequence[Sequence[float]]], int, str]:
-    """Return (embedder_fn, dimension, canonical_model_name) for the given model."""
+def get_embedder(model_name: str) -> Tuple[Callable[[Sequence[str]], List[List[float]]], int, str]:
+    """(embed function, vector size, canonical model name) for a model name or alias."""
     canonical = resolve_embedding_model_name(model_name)
-    info = EMBEDDING_MODELS[canonical]
-    dim = int(info["dimension"])
-    if info["tier"] == "high":
-        fn: Callable[[Sequence[str]], Sequence[Sequence[float]]] = (
-            lambda chunks: high_embedding(chunks, model_name=canonical)
-        )
-    else:
-        fn = lambda chunks: low_embedding(chunks, model_name=canonical)
-    return fn, dim, canonical
+    return (lambda texts: embed(texts, canonical)), int(EMBEDDING_MODELS[canonical]["dimension"]), canonical
+
+
+def safe_id(customer_id: str) -> str:
+    """A customer id fit for file and collection names."""
+    return re.sub(r"[^a-zA-Z0-9_-]", "_", customer_id.strip() or "default")
 
 
 def get_collection_name(customer_id: str, model_name: str) -> str:
-    """Derive a Qdrant-safe collection name scoped by customer and embedding dimension."""
-    info = get_embedding_model_info(model_name)
-    safe_customer = re.sub(r"[^a-zA-Z0-9_-]", "_", customer_id.strip() or "default")
-    return f"paviq_kb_{safe_customer}_{info['dimension']}"
+    """One collection per customer and vector size: models of the same size share it."""
+    return f"paviq_kb_{safe_id(customer_id)}_{get_embedding_model_info(model_name)['dimension']}"
+
+
+def _with_ancestors(folders: Iterable[str]) -> List[str]:
+    """The folders and every folder above them, sorted: "hr/policies" brings "hr"."""
+    found = set()
+    for folder in folders:
+        parts = clean_folder(folder).split("/")
+        found.update("/".join(parts[:i]) for i in range(1, len(parts) + 1))
+    found.discard("")
+    return sorted(found)
+
+
+def _under(folder: str, root: str) -> bool:
+    return folder == root or folder.startswith(f"{root}/")
 
 
 class CustomerStore:
-    """Thread-safe JSON persistence for per-customer RAG config and folder registry."""
+    """Each customer's RAG settings and folder list, one JSON file per customer."""
 
     def __init__(self, data_dir: Optional[Path] = None) -> None:
-        base = data_dir or Path(__file__).resolve().parents[2] / "data" / "customers"
-        self._dir = Path(base)
+        self._dir = Path(data_dir or Path(__file__).resolve().parents[2] / "data" / "customers")
         self._dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
 
     def _path(self, customer_id: str) -> Path:
-        safe = re.sub(r"[^a-zA-Z0-9_-]", "_", customer_id.strip() or "default")
-        return self._dir / f"{safe}.json"
+        return self._dir / f"{safe_id(customer_id)}.json"
 
-    def _read_raw(self, customer_id: str) -> Dict[str, Any]:
+    def _read(self, customer_id: str) -> Dict[str, Any]:
         path = self._path(customer_id)
         if not path.exists():
-            cfg = RAGConfig(customer_id=customer_id)
-            return {"config": cfg.model_dump(), "folders": []}
+            return {"config": RAGConfig(customer_id=customer_id).model_dump(), "folders": []}
         return json.loads(path.read_text(encoding="utf-8"))
 
-    def _write_raw(self, customer_id: str, data: Dict[str, Any]) -> None:
-        path = self._path(customer_id)
-        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    def _write(self, customer_id: str, data: Dict[str, Any]) -> None:
+        self._path(customer_id).write_text(json.dumps(data, indent=2), encoding="utf-8")
 
     def get_config(self, customer_id: str = "default") -> RAGConfig:
         with self._lock:
-            raw = self._read_raw(customer_id)
-            return RAGConfig.model_validate(raw.get("config", {"customer_id": customer_id}))
+            raw = self._read(customer_id)
+        return RAGConfig.model_validate(raw.get("config", {"customer_id": customer_id}))
 
     def save_config(self, config: RAGConfig) -> RAGConfig:
+        updated = config.model_copy(update={"updated_at": datetime.now(timezone.utc).isoformat()})
         with self._lock:
-            raw = self._read_raw(config.customer_id)
-            updated = config.model_copy(
-                update={"updated_at": datetime.now(timezone.utc).isoformat()}
-            )
+            raw = self._read(config.customer_id)
             raw["config"] = updated.model_dump()
-            self._write_raw(config.customer_id, raw)
-            return updated
+            self._write(config.customer_id, raw)
+        return updated
+
+    def _change_folders(self, customer_id: str, change: Callable[[List[str]], Iterable[str]]) -> List[str]:
+        with self._lock:
+            raw = self._read(customer_id)
+            raw["folders"] = _with_ancestors(change(raw.get("folders", [])))
+            self._write(customer_id, raw)
+            return raw["folders"]
 
     def get_folders(self, customer_id: str = "default") -> List[str]:
         with self._lock:
-            raw = self._read_raw(customer_id)
-            return sorted(set(raw.get("folders", [])))
+            return sorted(set(self._read(customer_id).get("folders", [])))
 
     def add_folder(self, customer_id: str, folder_path: str) -> List[str]:
-        clean = _normalize_folder(folder_path)
-        if not clean:
+        folder = clean_folder(folder_path)
+        if not folder:
             return self.get_folders(customer_id)
-        with self._lock:
-            raw = self._read_raw(customer_id)
-            folders = set(raw.get("folders", []))
-            # Register intermediate parent folders for multi-folder hierarchy
-            parts = clean.split("/")
-            for idx in range(1, len(parts) + 1):
-                folders.add("/".join(parts[:idx]))
-            raw["folders"] = sorted(folders)
-            self._write_raw(customer_id, raw)
-            return raw["folders"]
+        return self._change_folders(customer_id, lambda folders: [*folders, folder])
 
-    def remove_folder(
-        self, customer_id: str, folder_path: str, include_subfolders: bool = True
-    ) -> List[str]:
-        clean = _normalize_folder(folder_path)
-        if not clean:
-            return self.get_folders(customer_id)
-        with self._lock:
-            raw = self._read_raw(customer_id)
-            folders = set(raw.get("folders", []))
-            if include_subfolders:
-                prefix = f"{clean}/"
-                folders = {f for f in folders if f != clean and not f.startswith(prefix)}
-            else:
-                folders.discard(clean)
-            raw["folders"] = sorted(folders)
-            self._write_raw(customer_id, raw)
-            return raw["folders"]
+    def remove_folder(self, customer_id: str, folder_path: str) -> List[str]:
+        """Forget a folder and everything below it."""
+        folder = clean_folder(folder_path)
+        return self._change_folders(customer_id, lambda folders: [f for f in folders if not _under(f, folder)])
 
-
-def _normalize_folder(folder_path: str) -> str:
-    clean = str(folder_path or "").replace("\\", "/").strip()
-    while clean.startswith("./"):
-        clean = clean[2:]
-    parts = [p for p in clean.strip("/").split("/") if p]
-    return "/".join(parts)
+    def rename_folder(self, customer_id: str, old: str, new: str) -> List[str]:
+        """Move a folder, with everything below it, to a new path."""
+        return self._change_folders(
+            customer_id,
+            lambda folders: [f"{new}{f[len(old):]}" if _under(f, old) else f for f in folders] + [new],
+        )
