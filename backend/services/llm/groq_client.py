@@ -2,28 +2,22 @@ import json
 import os
 import re
 from functools import lru_cache
-from pathlib import Path
-from typing import Any, Callable, Dict, Generator, List, Optional, Sequence
+from typing import Any, Dict, Generator, List, Optional, Sequence
 
-from dotenv import load_dotenv
 from groq import Groq
-
-_ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
-load_dotenv(_ENV_PATH)
 
 DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
 _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+_THINK_END = "</think>"
 
 
 def get_groq_api_key() -> Optional[str]:
-    """Read the Groq API key from .env / environment (`GroqAPI` or `GROQ_API_KEY`)."""
-    load_dotenv(_ENV_PATH)
+    """The Groq API key from the environment (`GroqAPI` or `GROQ_API_KEY`)."""
     key = os.getenv("GroqAPI") or os.getenv("GROQ_API_KEY")
     return key.strip() if key and key.strip() else None
 
 
 def get_default_groq_model() -> str:
-    load_dotenv(_ENV_PATH)
     model = os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip()
     return model or DEFAULT_GROQ_MODEL
 
@@ -39,6 +33,28 @@ def get_groq_client(api_key: Optional[str] = None) -> Groq:
 
 def _clean_response_text(text: str) -> str:
     return _THINK_BLOCK_RE.sub("", text or "").strip()
+
+
+def _usage_dict(usage_obj: Any) -> Optional[Dict[str, int]]:
+    if usage_obj is None:
+        return None
+    return {
+        "prompt_tokens": int(getattr(usage_obj, "prompt_tokens", 0) or 0),
+        "completion_tokens": int(getattr(usage_obj, "completion_tokens", 0) or 0),
+        "total_tokens": int(getattr(usage_obj, "total_tokens", 0) or 0),
+    }
+
+
+def _chunk_usage(chunk: Any) -> Optional[Dict[str, int]]:
+    """Token counts carried by a streamed chunk, if any.
+
+    Groq sends them once, on the last chunk, in x_groq.usage; OpenAI-style responses
+    put them in usage. Every other chunk has neither.
+    """
+    usage_obj = getattr(chunk, "usage", None)
+    if usage_obj is None:
+        usage_obj = getattr(getattr(chunk, "x_groq", None), "usage", None)
+    return _usage_dict(usage_obj)
 
 
 class GroqLLMService:
@@ -81,20 +97,10 @@ class GroqLLMService:
             top_p=top_p,
         )
         raw_content = completion.choices[0].message.content or ""
-        usage_obj = getattr(completion, "usage", None)
-        usage = (
-            {
-                "prompt_tokens": getattr(usage_obj, "prompt_tokens", 0),
-                "completion_tokens": getattr(usage_obj, "completion_tokens", 0),
-                "total_tokens": getattr(usage_obj, "total_tokens", 0),
-            }
-            if usage_obj is not None
-            else None
-        )
         return {
             "content": _clean_response_text(raw_content),
             "model": getattr(completion, "model", target_model),
-            "usage": usage,
+            "usage": _usage_dict(getattr(completion, "usage", None)),
         }
 
     def complete(
@@ -136,9 +142,14 @@ class GroqLLMService:
         target_model = (model or self.default_model).strip() or DEFAULT_GROQ_MODEL
         client = self._get_client()
 
-        think_buf = ""         # accumulates potential <think>…</think> blocks
-        in_think = False       # True while inside a <think> block
-        full_text = ""         # full reconstructed answer (for cleaning at the end)
+        # Reasoning models wrap their thinking in <think>…</think>, which is dropped as it streams.
+        # Only the last few characters are kept, in case the closing tag spans two tokens.
+        in_think = False
+        tail = ""
+        usage: Optional[Dict[str, int]] = None
+
+        def text_event(text: str) -> str:
+            return f"data: {json.dumps({'delta': text})}\n\n"
 
         with client.chat.completions.create(
             model=target_model,
@@ -149,6 +160,7 @@ class GroqLLMService:
             stream=True,
         ) as stream:
             for chunk in stream:
+                usage = _chunk_usage(chunk) or usage  # arrives on the last chunk
                 if not chunk.choices:
                     continue  # usage-only chunks carry no text
                 delta = chunk.choices[0].delta
@@ -156,72 +168,21 @@ class GroqLLMService:
                 if not token:
                     continue
 
-                full_text += token
-
-                # --- filter out <think>…</think> blocks on the fly ---
-                if in_think:
-                    think_buf += token
-                    end_idx = think_buf.find("</think>")
-                    if end_idx != -1:
-                        # Flush anything after the closing tag
-                        after = think_buf[end_idx + len("</think>"):]
-                        think_buf = ""
-                        in_think = False
-                        if after.strip():
-                            payload = json.dumps({"delta": after})
-                            yield f"data: {payload}\n\n"
-                    # still inside <think> — don't emit
-                    continue
-
-                if "<think>" in token:
-                    before, _, rest = token.partition("<think>")
+                if not in_think and "<think>" in token:
+                    before, _, token = token.partition("<think>")
                     if before.strip():
-                        payload = json.dumps({"delta": before})
-                        yield f"data: {payload}\n\n"
-                    # check if </think> is in same token
-                    end_idx = rest.find("</think>")
-                    if end_idx != -1:
-                        after = rest[end_idx + len("</think>"):]
-                        if after.strip():
-                            payload = json.dumps({"delta": after})
-                            yield f"data: {payload}\n\n"
-                    else:
-                        in_think = True
-                        think_buf = rest
-                    continue
+                        yield text_event(before)
+                    in_think, tail = True, ""
+                if in_think:
+                    window = tail + token
+                    end = window.find(_THINK_END)
+                    if end == -1:
+                        tail = window[-(len(_THINK_END) - 1):]
+                        continue
+                    in_think, token = False, window[end + len(_THINK_END):]
+                    if not token.strip():
+                        continue
+                yield text_event(token)
 
-                payload = json.dumps({"delta": token})
-                yield f"data: {payload}\n\n"
-
-            # --- final event with model + usage ---
-            usage_obj = getattr(stream, "_response", None)
-            # Groq SDK exposes usage on the final chunk via stream.get_final_usage()
-            try:
-                final_usage = stream.get_final_usage()
-                usage = {
-                    "prompt_tokens": getattr(final_usage, "prompt_tokens", 0),
-                    "completion_tokens": getattr(final_usage, "completion_tokens", 0),
-                    "total_tokens": getattr(final_usage, "total_tokens", 0),
-                }
-            except Exception:
-                usage = None
-
-            done_payload = json.dumps({"done": True, "model": target_model, "usage": usage})
-            yield f"data: {done_payload}\n\n"
+            yield f"data: {json.dumps({'done': True, 'model': target_model, 'usage': usage})}\n\n"
             yield "data: [DONE]\n\n"
-
-    def as_caller(
-        self,
-        system_prompt: Optional[str] = None,
-        model: Optional[str] = None,
-        temperature: float = 0.2,
-        max_tokens: int = 1024,
-    ) -> Callable[[str], str]:
-        """Return a Callable[[str], str] compatible with agentic_chunking and auto system prompts."""
-        return lambda prompt: self.complete(
-            prompt=prompt,
-            system_prompt=system_prompt,
-            model=model,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )

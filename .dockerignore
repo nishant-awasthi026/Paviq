@@ -1,0 +1,15 @@
+# Only backend/ (minus the items below), frontend/ and requirements.txt go into the image.
+*
+!requirements.txt
+!backend/
+!frontend/
+
+# Secrets, local data and anything for development only
+**/.env
+**/*.env
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+backend/data/
+backend/tests/
+frontend/vendor/README.md

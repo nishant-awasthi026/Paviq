@@ -1,16 +1,22 @@
 """Tell a lost internet connection apart from a database that isn't answering.
 
-MongoDB errors carry the low-level cause in their message or in ``__cause__``. When the
-server can't resolve names or route anywhere, the machine is offline. Any other connection
-failure means MongoDB itself can't be reached: it is down, the address is wrong, or Atlas
-doesn't allow this machine's IP address.
+Paviq uses two databases: MongoDB (accounts, widgets) and Qdrant (documents and their
+vectors). Their errors carry the low-level cause in the message, ``__cause__`` or, for
+Qdrant, ``source``. When the server can't resolve names or route anywhere, the machine is
+offline. Any other connection failure means that database can't be reached: it is down,
+slow to answer, the address is wrong, or it doesn't allow this machine's IP address.
 """
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import Optional, Tuple
 
+import httpx
 from pymongo.errors import ConfigurationError, ConnectionFailure
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+
+MONGODB = "mongodb"
+QDRANT = "qdrant"
 
 OFFLINE = "offline"  # no working network or DNS on the server's machine
 UNREACHABLE = "unreachable"  # the network may work, but MongoDB doesn't answer
@@ -41,8 +47,33 @@ def classify_db_error(exc: BaseException) -> Optional[str]:
     return None
 
 
+def classify_vector_store_error(exc: BaseException) -> Optional[str]:
+    """OFFLINE or UNREACHABLE when Qdrant can't be reached; None for anything else."""
+    if isinstance(exc, ResponseHandlingException):
+        source = exc.source
+        if not isinstance(source, httpx.TransportError):
+            return None  # Qdrant answered, but with something unreadable: a bug, not the network
+        return OFFLINE if _OFFLINE_PATTERNS.search(str(source)) else UNREACHABLE
+    if isinstance(exc, UnexpectedResponse) and exc.status_code in (502, 503, 504):
+        return UNREACHABLE  # Qdrant's own gateway says the cluster isn't answering
+    return None
+
+
+def classify_outage(exc: BaseException) -> Optional[Tuple[str, str]]:
+    """(MONGODB or QDRANT, OFFLINE or UNREACHABLE) when a database can't be reached, else None."""
+    reason = classify_db_error(exc)
+    if reason:
+        return MONGODB, reason
+    reason = classify_vector_store_error(exc)
+    if reason:
+        return QDRANT, reason
+    return None
+
+
 def describe_db_error(exc: BaseException, limit: int = 300) -> str:
     """One readable line for logs: the error type and the start of its message."""
+    if isinstance(exc, ResponseHandlingException):
+        exc = exc.source  # the network error underneath says what actually happened
     text = " ".join(str(exc).split())
     text = text.split(", Timeout:")[0]  # drop pymongo's long topology description
     if len(text) > limit:

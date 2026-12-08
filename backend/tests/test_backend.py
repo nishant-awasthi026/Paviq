@@ -23,10 +23,11 @@ import services.auth.security as auth_security
 from app import create_app
 from routes import get_kb_manager
 from services.auth.db import UserRepository, get_user_repository
-from services.knowledge_base.create_qdrant_collection import create_qdrant_collection
 from services.knowledge_base.manager import KnowledgeBaseManager
-from services.knowledge_base.upsert import create_points, upsert_points
+from services.knowledge_base.vectors import create_collection, create_points, upsert_points
 from services.llm.groq_client import DEFAULT_GROQ_MODEL, GroqLLMService
+from services.metrics import MetricsRepository, get_metrics_repository
+from services.rag.chat import prepare_chat_turn
 from services.rag.config import (
     ChunkingConfig,
     CustomerStore,
@@ -103,6 +104,151 @@ class _InMemoryWidgetCollection:
                 return
 
 
+_MISSING = object()
+
+
+def _get_path(doc: Dict[str, Any], path: str) -> Any:
+    value: Any = doc
+    for part in path.split("."):
+        if isinstance(value, list) and part.isdigit():  # "messages.3.rating": an array item
+            if int(part) >= len(value):
+                return _MISSING
+            value = value[int(part)]
+        elif isinstance(value, dict) and part in value:
+            value = value[part]
+        else:
+            return _MISSING
+    return value
+
+
+def _set_path(doc: Any, path: str, value: Any) -> None:
+    *parents, last = path.split(".")
+    for part in parents:
+        doc = doc[int(part)] if isinstance(doc, list) else doc.setdefault(part, {})
+    if isinstance(doc, list):
+        doc[int(last)] = value
+    else:
+        doc[last] = value
+
+
+def _value_matches(value: Any, condition: Any) -> bool:
+    if isinstance(condition, dict) and condition and all(k.startswith("$") for k in condition):
+        if value is _MISSING:
+            return False  # like MongoDB: a comparison never matches a missing field
+        checks = {
+            "$gte": lambda a: value >= a,
+            "$gt": lambda a: value > a,
+            "$lte": lambda a: value <= a,
+            "$lt": lambda a: value < a,
+        }
+        return all(checks[op](arg) for op, arg in condition.items())
+    if isinstance(value, list) and not isinstance(condition, list):
+        return condition in value  # an array field matches any of its items
+    return value == condition
+
+
+class _UpdateResult:
+    def __init__(self, upserted_id: Any = None, deleted_count: int = 0, matched_count: int = 0) -> None:
+        self.upserted_id = upserted_id
+        self.deleted_count = deleted_count
+        self.matched_count = matched_count
+
+
+class _Cursor:
+    def __init__(self, docs: list) -> None:
+        self._docs = docs
+
+    def sort(self, key: str, direction: int = 1) -> "_Cursor":
+        self._docs.sort(key=lambda d: d.get(key) or "", reverse=direction < 0)
+        return self
+
+    def limit(self, count: int) -> "_Cursor":
+        self._docs = self._docs[:count]
+        return self
+
+    def __iter__(self):
+        return iter(self._docs)
+
+
+class _InMemoryCollection:
+    """Enough of a MongoDB collection for the metrics store.
+
+    update_one upserts with $set, $setOnInsert, $inc, $push and $addToSet (with $each);
+    paths may index arrays ("messages.3.rating"); queries match equality, array
+    membership and $gt/$gte/$lt/$lte; find takes a projection and supports sort and limit.
+    """
+
+    def __init__(self) -> None:
+        self.docs: Dict[Any, Dict[str, Any]] = {}
+
+    def create_index(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def _matches(self, doc: Dict[str, Any], query: Dict[str, Any]) -> bool:
+        return all(_value_matches(_get_path(doc, k), v) for k, v in query.items())
+
+    def _apply(self, doc: Dict[str, Any], update: Dict[str, Any], inserting: bool) -> None:
+        for op, fields in update.items():
+            for path, value in fields.items():
+                current = _get_path(doc, path)
+                if op == "$set" or (op == "$setOnInsert" and inserting):
+                    _set_path(doc, path, copy.deepcopy(value))
+                elif op == "$inc":
+                    _set_path(doc, path, (0 if current is _MISSING else current) + value)
+                elif op in ("$push", "$addToSet"):
+                    items = value["$each"] if isinstance(value, dict) and "$each" in value else [value]
+                    target = [] if current is _MISSING else current
+                    for item in items:
+                        if op == "$push" or item not in target:
+                            target.append(copy.deepcopy(item))
+                    _set_path(doc, path, target)
+                elif op != "$setOnInsert":
+                    raise NotImplementedError(op)
+
+    def update_one(self, query: Dict[str, Any], update: Dict[str, Any], upsert: bool = False) -> _UpdateResult:
+        for doc in self.docs.values():
+            if self._matches(doc, query):
+                self._apply(doc, update, inserting=False)
+                return _UpdateResult(matched_count=1)
+        if not upsert:
+            return _UpdateResult()
+        doc = {k: copy.deepcopy(v) for k, v in query.items() if not isinstance(v, dict)}
+        if doc["_id"] in self.docs:
+            raise DuplicateKeyError("E11000 duplicate key error")
+        self._apply(doc, update, inserting=True)
+        self.docs[doc["_id"]] = doc
+        return _UpdateResult(upserted_id=doc["_id"])
+
+    def find(self, query: Optional[Dict[str, Any]] = None, projection: Optional[Dict[str, Any]] = None) -> _Cursor:
+        found = []
+        for doc in self.docs.values():
+            if self._matches(doc, query or {}):
+                doc = copy.deepcopy(doc)
+                if projection and any(projection.values()):
+                    doc = {k: v for k, v in doc.items() if k == "_id" or projection.get(k)}
+                elif projection:
+                    doc = {k: v for k, v in doc.items() if k not in projection}
+                found.append(doc)
+        return _Cursor(found)
+
+    def find_one(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        return next(iter(self.find(query, projection)), None)
+
+    def delete_one(self, query: Dict[str, Any]) -> _UpdateResult:
+        for key, doc in list(self.docs.items()):
+            if self._matches(doc, query):
+                del self.docs[key]
+                return _UpdateResult(deleted_count=1)
+        return _UpdateResult()
+
+
+def _memory_metrics_repo() -> MetricsRepository:
+    """Metrics kept in memory: tests never touch the real database."""
+    return MetricsRepository(
+        slots=_InMemoryCollection(), conversations=_InMemoryCollection(), settings=_InMemoryCollection()
+    )
+
+
 def _make_fake_embedder(dim: int):
     """Deterministic unit-like vectors of the requested dimension for fast offline tests."""
 
@@ -151,9 +297,6 @@ class _MockGroqLLMService(GroqLLMService):
             "Answer questions accurately based on the knowledge base provided."
         )
 
-    def as_caller(self, **kwargs):
-        return lambda prompt: self.complete(prompt=prompt, **kwargs)
-
     def stream_chat(self, messages, model=None, temperature=0.3, max_tokens=1024, **kwargs):
         import json as _json
         target_model = model or self._default_model
@@ -189,12 +332,14 @@ def test_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
     widget_repo = WidgetRepository(collection=_InMemoryWidgetCollection())
     limiter = RateLimiter()
+    metrics_repo = _memory_metrics_repo()
 
     app = create_app()
     app.dependency_overrides[get_kb_manager] = lambda: manager
     app.dependency_overrides[get_user_repository] = lambda: user_repo
     app.dependency_overrides[get_widget_repository] = lambda: widget_repo
     app.dependency_overrides[get_widget_rate_limiter] = lambda: limiter
+    app.dependency_overrides[get_metrics_repository] = lambda: metrics_repo  # never the real database
     return TestClient(app)
 
 
@@ -305,7 +450,7 @@ def test_user_schema_signup_login_and_profile(test_client: TestClient) -> None:
 
     # Duplicate email returns 409
     r_dup = test_client.post(
-        "/api/auth/register",
+        "/api/auth/signup",
         json={
             "email": "user@paviq.ai",
             "password": "strongpassword",
@@ -369,8 +514,8 @@ def test_chunking_strategies_and_model_aliases() -> None:
 def test_folder_crud_file_upsert_kb_management_and_reindex(test_client: TestClient) -> None:
     headers = _signup_and_auth_headers(test_client, email="kb@example.com", customer_id="acme_corp")
 
-    # 1. Create folder by folder_name and nested folder_path
-    r_simple = test_client.post("/api/kb/folders", headers=headers, json={"folder_name": "notes"})
+    # 1. Create a folder and a nested one
+    r_simple = test_client.post("/api/kb/folders", headers=headers, json={"folder_path": "notes"})
     assert r_simple.status_code == 200
     assert "notes" in r_simple.json()["folders"]
 
@@ -379,8 +524,8 @@ def test_folder_crud_file_upsert_kb_management_and_reindex(test_client: TestClie
     assert "hr" in r_nested.json()["folders"]
     assert "hr/policies/2026" in r_nested.json()["folders"]
 
-    # Delete folder by path
-    r_del_simple = test_client.delete("/api/kb/folders/notes", headers=headers)
+    # Delete a folder
+    r_del_simple = test_client.delete("/api/kb/folders", headers=headers, params={"folder_path": "notes"})
     assert r_del_simple.status_code == 200
     assert "notes" not in r_del_simple.json()["folders"]
 
@@ -405,14 +550,11 @@ def test_folder_crud_file_upsert_kb_management_and_reindex(test_client: TestClie
     doc_detail = test_client.get(f"/api/kb/documents/{doc_id}", headers=headers).json()
     assert "24 days" in doc_detail["chunks"][0]["text"]
 
-    # Replace via PUT /api/kb/documents/{doc_id}
-    r_replace = test_client.put(
-        f"/api/kb/documents/{doc_id}",
-        headers=headers,
-        files={"file": ("leave_policy.txt", b"Updated: 25 days paid leave.", "text/plain")},
-    )
-    assert r_replace.status_code == 200
-    assert "25 days" in test_client.get(f"/api/kb/documents/{doc_id}", headers=headers).json()["chunks"][0]["text"]
+    # Retagging keeps the text and changes only the tags
+    r_tags = test_client.patch(f"/api/kb/documents/{doc_id}", headers=headers, json={"tags": ["hr", " leave ", "hr"]})
+    assert r_tags.status_code == 200 and r_tags.json()["tags"] == ["hr", "leave"]
+    assert "24 days" in r_tags.json()["chunks"][0]["text"]
+    assert test_client.patch("/api/kb/documents/missing", headers=headers, json={"tags": []}).status_code == 404
 
     # 3. Dump knowledge & rename folder
     r_dump = test_client.post(
@@ -442,7 +584,7 @@ def test_folder_crud_file_upsert_kb_management_and_reindex(test_client: TestClie
         headers=headers,
         json={
             "chunking": {"strategy": "fixed", "chunk_size": 200, "chunk_overlap": 20},
-            "embedding_strategy": "gemma-2",
+            "embedding_model": "gemma-2",
         },
     )
     r_reindex = test_client.post("/api/kb/reindex", headers=headers)
@@ -464,7 +606,7 @@ def test_folder_crud_file_upsert_kb_management_and_reindex(test_client: TestClie
     r_del_folder = test_client.delete(
         "/api/kb/folders",
         headers=headers,
-        params={"folder_name": "support", "include_subfolders": True},
+        params={"folder_path": "support"},
     )
     assert r_del_folder.status_code == 200
     assert "support/billing_faq" not in r_del_folder.json()["folders"]
@@ -481,16 +623,11 @@ def test_folder_scope_ignores_same_named_folders(test_client: TestClient) -> Non
         assert res.status_code == 200
 
     # Search scoped to hr/policies covers its subfolder but not finance/policies
-    res = test_client.post(
-        "/api/rag/retrieve",
-        headers=headers,
-        json={"query": "policy", "top_k": 10, "folder_path": "hr/policies"},
-    )
-    assert res.status_code == 200
-    assert {r["folder_path"] for r in res.json()["results"]} == {"hr/policies", "hr/policies/2026"}
+    res = _kb_manager(test_client).retrieve_context("scope_corp", "policy", folder_path="hr/policies")
+    assert {r["folder_path"] for r in res["results"]} == {"hr/policies", "hr/policies/2026"}
 
     # Deleting hr/policies removes it and its subfolder, and leaves finance/policies alone
-    assert test_client.delete("/api/kb/folders/hr/policies", headers=headers).status_code == 200
+    assert test_client.delete("/api/kb/folders", headers=headers, params={"folder_path": "hr/policies"}).status_code == 200
     docs = test_client.get("/api/kb/documents", headers=headers).json()["documents"]
     assert {d["folder_path"] for d in docs} == {"finance/policies"}
 
@@ -504,7 +641,7 @@ def test_points_stored_before_folder_ancestors_are_backfilled(tmp_path: Path) ->
         llm_service=_MockGroqLLMService(),
     )
     collection, dim, _ = manager._collection_for("legacy_corp")
-    create_qdrant_collection(collection, embedding_size=dim, client=qdrant)
+    create_collection(qdrant, collection, dim)
 
     # Store points the way older versions did, without the folder_ancestors field
     embed = _make_fake_embedder(dim)
@@ -582,14 +719,9 @@ def test_system_prompt_required_fields_and_retrieval_strategies(test_client: Tes
     assert r_dump.status_code == 200
 
     # Retrieval using configured top_k=2 returns at most 2
-    r_ret_k = test_client.post(
-        "/api/rag/retrieve",
-        headers=headers,
-        json={"query": "API authentication"},
-    )
-    assert r_ret_k.status_code == 200
-    assert r_ret_k.json()["retrieval_strategy"] == "top_k"
-    assert 1 <= r_ret_k.json()["total"] <= 2
+    r_ret_k = _kb_manager(test_client).retrieve_context("beta_user", "API authentication")
+    assert r_ret_k["retrieval_strategy"] == "top_k"
+    assert 1 <= r_ret_k["total"] <= 2
 
     # Switch customer config to top_p only (no top_k)
     r_topp = test_client.put(
@@ -602,16 +734,11 @@ def test_system_prompt_required_fields_and_retrieval_strategies(test_client: Tes
     assert r_topp.json()["retrieval"]["top_p"] == 0.7
     assert r_topp.json()["retrieval"]["top_k"] is None
 
-    r_ret_p = test_client.post(
-        "/api/rag/retrieve",
-        headers=headers,
-        json={"query": "API authentication"},
-    )
-    assert r_ret_p.status_code == 200
-    assert r_ret_p.json()["retrieval_strategy"] == "top_p"
-    assert r_ret_p.json()["top_k"] is None
-    assert r_ret_p.json()["top_p"] == 0.7
-    assert r_ret_p.json()["total"] >= 1
+    r_ret_p = _kb_manager(test_client).retrieve_context("beta_user", "API authentication")
+    assert r_ret_p["retrieval_strategy"] == "top_p"
+    assert r_ret_p["top_k"] is None
+    assert r_ret_p["top_p"] == 0.7
+    assert r_ret_p["total"] >= 1
 
     # Switch customer config to BOTH top_k and top_p with custom values
     r_both = test_client.put(
@@ -635,21 +762,15 @@ def test_system_prompt_required_fields_and_retrieval_strategies(test_client: Tes
     assert "Developer Advocate" in r_auto.json()["system_prompt"]
     assert "friendly" in r_auto.json()["system_prompt"]
 
-    # Chat endpoint
-    r_chat = test_client.post(
-        "/api/rag/chat",
-        headers=headers,
-        json={"message": "How do I authenticate?"},
-    )
+    # The Playground's stream lists its sources first, then the answer
+    r_chat = test_client.post("/api/rag/chat/stream", headers=headers, json={"message": "How do I authenticate?"})
     assert r_chat.status_code == 200
-    chat_data = r_chat.json()
-    assert chat_data["prompt_mode"] == "auto"
-    assert len(chat_data["sources"]) >= 1
-    assert chat_data["messages"][0]["role"] == "system"
-    # Groq response fields must be present
-    assert "answer" in chat_data
-    assert "model" in chat_data
-    assert isinstance(chat_data["answer"], str) and len(chat_data["answer"]) > 0
+    events = _sse_events(r_chat.text)
+    assert len(events[0]["sources"]) >= 1 and "score" in events[0]["sources"][0]
+    assert "".join(e.get("delta", "") for e in events[1:-1] if isinstance(e, dict))
+    assert events[-2]["done"] is True and events[-1] == "[DONE]"
+    turn = prepare_chat_turn(_kb_manager(test_client), "beta_user", "How do I authenticate?")
+    assert turn.config.system_prompt.mode == "auto" and turn.messages[0]["role"] == "system"
 
 
 def test_groq_llm_config_params(test_client: TestClient) -> None:
@@ -698,19 +819,6 @@ def test_groq_llm_config_params(test_client: TestClient) -> None:
             "dumps": ["Groq powers the PAVIQ AI chatbot with ultra-fast inference."],
         },
     )
-    r_chat = test_client.post(
-        "/api/rag/chat",
-        headers=headers,
-        json={"message": "What powers PAVIQ?"},
-    )
-    assert r_chat.status_code == 200
-    chat_data = r_chat.json()
-    assert "answer" in chat_data
-    assert "model" in chat_data
-    assert chat_data["model"] == "qwen/qwen3.8-27b"
-    # Mock returns usage dict
-    assert chat_data["usage"] is not None
-
     # Streaming chat endpoint (/api/rag/chat/stream)
     r_stream = test_client.post(
         "/api/rag/chat/stream",
@@ -723,6 +831,8 @@ def test_groq_llm_config_params(test_client: TestClient) -> None:
     assert '"delta": "[MOCK "' in body
     assert '"done": true' in body
     assert "data: [DONE]" in body
+    done = [e for e in _sse_events(body) if isinstance(e, dict) and e.get("done")][0]
+    assert done["model"] == "qwen/qwen3.8-27b" and done["usage"] is not None
 
 
 def test_same_size_embedding_switch_only_searches_matching_vectors(test_client: TestClient) -> None:
@@ -743,9 +853,8 @@ def test_same_size_embedding_switch_only_searches_matching_vectors(test_client: 
     )
 
     def _searched_files() -> set:
-        res = test_client.post("/api/rag/retrieve", headers=headers, json={"query": "business days", "top_k": 10})
-        assert res.status_code == 200
-        return {r["file_name"] for r in res.json()["results"]}
+        res = _kb_manager(test_client).retrieve_context("embed_corp", "business days")
+        return {r["file_name"] for r in res["results"]}
 
     # Vectors from the old model must not be compared with queries embedded by the new one
     assert _searched_files() == {"New"}
@@ -842,8 +951,7 @@ def test_groq_model_env_sets_default_llm_model(test_client: TestClient, monkeypa
     assert test_client.get("/api/rag/options").json()["llm"]["default_model"] == "example/env-default-model"
 
 
-def test_app_refuses_to_start_without_jwt_secret(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(auth_security, "_ENV_PATH", tmp_path / "missing.env")
+def test_app_refuses_to_start_without_jwt_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
         create_app()
@@ -885,6 +993,12 @@ def test_widget_domain_rules() -> None:
                 "ac*me.com", "-acme.com", "acme.com:99999", "user@acme.com"]:
         with pytest.raises(DomainError):
             normalize_domain(bad)
+    # 0.0.0.0 is what servers print, not a website, and it doesn't mean "every site"
+    for zero in ["0.0.0.0", "0.0.0.0:8000", "http://0.0.0.0:8000/"]:
+        with pytest.raises(DomainError, match="address bar"):
+            normalize_domain(zero)
+    # ...but one saved before that rule doesn't stop the customer editing the rest of the list
+    assert normalize_domains(["0.0.0.0", "Acme.com"], saved=["0.0.0.0"]) == ["0.0.0.0", "acme.com"]
     with pytest.raises(DomainError):
         normalize_domains([f"site{i}.com" for i in range(21)])
 
@@ -975,11 +1089,14 @@ def test_public_widget_only_works_on_allowed_websites(test_client: TestClient) -
     assert test_client.get(config_url, headers={"Origin": "null"}).json()["detail"]["code"] == "origin_required"
     assert test_client.get(config_url).status_code == 403
 
-    # The studio sees where the widget loaded and which sites were refused
+    # The studio sees where the widget loaded and which sites were refused: a file page
+    # ("null") is listed with nothing to allow; a client without an Origin isn't listed
     widget = test_client.get("/api/widget", headers=headers).json()
     assert widget["last_seen"]["origin"] == "https://www.site.co"
-    assert [b["origin"] for b in widget["blocked_origins"]] == ["https://evil.example"]  # site.co is allowed now
-    assert widget["blocked_origins"][0]["suggested_entry"] == "evil.example"
+    blocked = widget["blocked_origins"]
+    assert [b["origin"] for b in blocked] == ["null", "https://evil.example"]  # site.co is allowed now
+    assert blocked[0]["suggested_entry"] is None
+    assert blocked[1]["suggested_entry"] == "evil.example"
 
     # Paused: hidden on every site, but the owner can still preview it from the studio
     test_client.patch("/api/widget", headers=headers, json={"enabled": False})
@@ -1000,6 +1117,33 @@ def test_public_widget_only_works_on_allowed_websites(test_client: TestClient) -
     test_client.patch("/api/widget", headers=headers, json={"enabled": True})
     test_client.post("/api/widget/rotate-key", headers=headers)
     assert test_client.get(config_url, headers={"Origin": "https://site.co"}).status_code == 404
+
+
+def test_studio_explains_widget_setup_mistakes(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="mistakes@example.com", customer_id="mistakes_co")
+    key = _live_widget(test_client, headers, ["site.co"])
+    config_url = f"/api/public/v1/widgets/{key}/config"
+
+    # Opened by double-clicking the file: refused, and listed until the widget loads on a website
+    assert test_client.get(config_url, headers={"Origin": "null"}).status_code == 403
+    listed = test_client.get("/api/widget", headers=headers).json()["blocked_origins"]
+    assert [b["origin"] for b in listed] == ["null"]
+    assert test_client.get(config_url, headers={"Origin": "https://site.co"}).status_code == 200
+    assert test_client.get("/api/widget", headers=headers).json()["blocked_origins"] == []
+
+    # 0.0.0.0 typed as "allow everything" is refused with what to enter instead
+    res = test_client.patch("/api/widget", headers=headers, json={"allowed_domains": ["site.co", "0.0.0.0"]})
+    assert res.status_code == 422 and "address bar" in res.json()["detail"]
+
+    # One saved before that rule doesn't block other edits, and can still be removed
+    repo = test_client.app.dependency_overrides[get_widget_repository]()
+    repo.update("mistakes_co", {"allowed_domains": ["site.co", "0.0.0.0"]})
+    res = test_client.patch(
+        "/api/widget", headers=headers, json={"allowed_domains": ["site.co", "0.0.0.0", "localhost:5500"]}
+    )
+    assert res.status_code == 200 and res.json()["allowed_domains"] == ["site.co", "0.0.0.0", "localhost:5500"]
+    res = test_client.patch("/api/widget", headers=headers, json={"allowed_domains": ["site.co", "localhost:5500"]})
+    assert res.json()["allowed_domains"] == ["site.co", "localhost:5500"]
 
 
 def test_public_chat_answers_from_widget_scope_only(test_client: TestClient) -> None:
@@ -1077,6 +1221,80 @@ def test_public_chat_answers_from_widget_scope_only(test_client: TestClient) -> 
     ).status_code == 422
 
 
+def test_widget_system_prompt_says_nothing_outside_its_scope(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="scoped@example.com", customer_id="scoped_co")
+    for folder, title in (("cafe", "Menu"), ("energy research", "Solar PV notes")):
+        test_client.post("/api/kb/dumps", headers=headers, json={
+            "folder_path": folder, "dumps": [{"title": title, "text": f"Notes for {folder}."}],
+        })
+    key = _live_widget(test_client, headers, ["cafe.example"], scope={"folder_path": "cafe"})
+
+    # The auto prompt is written from the whole knowledge base, so it names the other folder
+    manager = _kb_manager(test_client)
+    cfg = manager.store.get_config("scoped_co")
+    cfg.system_prompt.mode = "auto"
+    cfg.system_prompt.name = "Cafe Assistant"
+    cfg.system_prompt.generated_prompt = (
+        "You are Cafe Assistant. The knowledge base covers the cafe and energy research "
+        "(Q4_Solar_PV_Systems.pdf, IoT monitoring)."
+    )
+    manager.store.save_config(cfg)
+
+    real_stream = manager.llm_service.stream_chat
+    seen: list = []
+
+    def recording_stream(**kwargs: Any):
+        seen.append(kwargs["messages"][0]["content"])
+        yield from real_stream(**kwargs)
+
+    manager.llm_service.stream_chat = recording_stream  # type: ignore[method-assign]
+
+    def widget_system_prompt() -> str:
+        res = test_client.post(
+            f"/api/public/v1/widgets/{key}/chat",
+            headers={"Origin": "https://cafe.example"}, json={"message": "What else do you know about?"},
+        )
+        assert res.status_code == 200
+        return seen[-1]
+
+    prompt = widget_system_prompt()
+    assert "Cafe Assistant" in prompt and "Answer only from the context" in prompt
+    for leak in ("energy", "Solar", "PV", "IoT", ".pdf"):
+        assert leak not in prompt, leak
+
+    # The studio Playground still uses the full prompt: it's the owner asking
+    assert prepare_chat_turn(manager, "scoped_co", "hi").system_prompt == cfg.system_prompt.generated_prompt
+
+    # A custom prompt is the owner's own words: kept, with the same rules
+    cfg.system_prompt.mode = "custom"
+    cfg.system_prompt.custom_instructions = "Mention the loyalty card when asked about prices."
+    manager.store.save_config(cfg)
+    prompt = widget_system_prompt()
+    assert "Mention the loyalty card" in prompt and "Answer only from the context" in prompt
+
+
+def test_changing_widget_scope_starts_conversations_afresh(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="fresh@example.com", customer_id="fresh_co")
+    key = _live_widget(test_client, headers, ["site.co"])
+    config_url = f"/api/public/v1/widgets/{key}/config"
+
+    def scope_version() -> str:
+        return test_client.get(config_url, headers={"Origin": "https://site.co"}).json()["scope_version"]
+
+    assert scope_version() == ""  # never changed: conversations kept before this existed stay
+    _live_widget(test_client, headers, ["site.co"], scope={"folder_path": "cafe"})
+    first = scope_version()
+    assert re.fullmatch(r"[0-9a-f]{12}", first)  # random: says nothing about the folder
+
+    # Looks, sources and re-saving the same scope keep visitors' conversations
+    _live_widget(test_client, headers, ["site.co"], scope={"folder_path": "cafe"},
+                 appearance={"title": "Cafe help", "show_sources": True})
+    assert scope_version() == first
+    # Answering from other documents starts them afresh
+    _live_widget(test_client, headers, ["site.co"], scope={"folder_path": "energy"})
+    assert scope_version() not in ("", first)
+
+
 def test_public_chat_is_rate_limited(test_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PAVIQ_WIDGET_VISITOR_MSGS_PER_MIN", "2")
     headers = _signup_and_auth_headers(test_client, email="busy@example.com", customer_id="busy_co")
@@ -1115,8 +1333,9 @@ def test_stream_failure_becomes_error_event(test_client: TestClient) -> None:
     studio = test_client.post("/api/rag/chat/stream", headers=headers, json={"message": "Hi"})
     assert studio.status_code == 200
     events = _sse_events(studio.text)
-    assert events[0] == {"delta": "Partial "}
-    assert events[1] == {"error": "The model stopped before finishing: upstream exploded"}
+    assert "sources" in events[0]
+    assert events[1] == {"delta": "Partial "}
+    assert events[2] == {"error": "The model stopped before finishing: upstream exploded"}
     assert events[-1] == "[DONE]"
 
     public = test_client.post(
@@ -1236,7 +1455,9 @@ def test_public_widget_outage_reveals_nothing(test_client: TestClient):
 
 def test_database_health_check(test_client: TestClient, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(app_module, "ping_database", lambda: None)
-    assert test_client.get("/health/db").json() == {"status": "ok", "database": "reachable"}
+    assert test_client.get("/health/db").json() == {
+        "status": "ok", "database": "reachable", "vector_store": "reachable",
+    }
 
     def offline() -> None:
         raise ServerSelectionTimeoutError(SELECTION_DNS_FAILED)
@@ -1253,3 +1474,581 @@ def test_unclassified_configuration_error_stays_a_server_error(test_client: Test
     quiet = TestClient(test_client.app, raise_server_exceptions=False)
     res = quiet.post("/api/auth/login", json={"email": "alice@example.com", "password": "secret123"})
     assert res.status_code == 500
+
+
+# ---------------------------------------------------------------- Qdrant outages
+import httpx
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+
+import services.knowledge_base.vectors as vectors_module
+from services.db_errors import MONGODB, QDRANT, classify_outage
+
+HANDSHAKE_TIMEOUT = "_ssl.c:1126: The handshake operation timed out"
+
+
+class _UnreachableQdrant:
+    """A Qdrant client whose every call fails like the real one when the TLS handshake times out."""
+
+    def __getattr__(self, name: str):
+        def fail(*args: Any, **kwargs: Any):
+            raise ResponseHandlingException(httpx.ConnectTimeout(HANDSHAKE_TIMEOUT))
+        return fail
+
+
+def test_vector_store_errors_are_classified():
+    assert classify_outage(ResponseHandlingException(httpx.ConnectTimeout(HANDSHAKE_TIMEOUT))) == (QDRANT, UNREACHABLE)
+    assert classify_outage(ResponseHandlingException(httpx.ConnectError("[Errno 11001] getaddrinfo failed"))) == (QDRANT, OFFLINE)
+    assert classify_outage(UnexpectedResponse(503, "Service Unavailable", b"", httpx.Headers())) == (QDRANT, UNREACHABLE)
+    assert classify_outage(ServerSelectionTimeoutError(SELECTION_DNS_FAILED)) == (MONGODB, OFFLINE)
+    # Qdrant answering with something wrong is a bug or a setting, not the network
+    assert classify_outage(ResponseHandlingException(ValueError("Expecting value"))) is None
+    assert classify_outage(UnexpectedResponse(404, "Not Found", b"", httpx.Headers())) is None
+
+
+def test_qdrant_outage_explains_the_problem(test_client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    headers = _signup_and_auth_headers(test_client, email="docs@example.com", customer_id="docs_co")
+    key = _live_widget(test_client, headers, ["docs.example"])
+    _kb_manager(test_client)._client_factory = _UnreachableQdrant
+
+    # The studio on the server's own computer learns which database and why
+    local = TestClient(test_client.app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
+    res = local.get("/api/kb/documents", headers=headers)
+    assert res.status_code == 503 and res.headers["retry-after"] == "15"
+    detail = res.json()["detail"]
+    assert detail["code"] == "database_unreachable"
+    assert (detail["service"], detail["reason"]) == (QDRANT, UNREACHABLE)
+    assert "Qdrant" in detail["message"]
+    assert detail["technical"] == f"ConnectTimeout: {HANDSHAKE_TIMEOUT}"
+
+    # Anyone else: neutral, without naming the infrastructure
+    res = test_client.get("/api/kb/documents", headers=headers)
+    assert res.status_code == 503
+    assert res.json()["detail"]["reason"] == "unavailable" and "qdrant" not in res.text.lower()
+
+    # Website visitors only hear that the assistant is unavailable
+    res = test_client.post(
+        f"/api/public/v1/widgets/{key}/chat", headers={"Origin": "https://docs.example"}, json={"message": "Hi"}
+    )
+    assert res.status_code == 503 and res.json()["detail"]["code"] == "temporarily_unavailable"
+    assert "qdrant" not in res.text.lower()
+
+    # The studio's "Try again" keeps failing until Qdrant answers, not just MongoDB
+    monkeypatch.setattr(app_module, "ping_database", lambda: None)
+    res = local.get("/health/db")
+    assert res.status_code == 503 and res.json()["detail"]["service"] == QDRANT
+
+
+def test_server_reuses_one_qdrant_client(monkeypatch: pytest.MonkeyPatch):
+    created: list = []
+    monkeypatch.setattr(vectors_module, "get_qdrant_client", lambda: created.append(object()) or created[-1])
+    vectors_module.get_shared_qdrant_client.cache_clear()
+    try:
+        first = vectors_module.get_shared_qdrant_client()
+        assert vectors_module.get_shared_qdrant_client() is first and len(created) == 1
+    finally:
+        vectors_module.get_shared_qdrant_client.cache_clear()
+
+
+# ---------------------------------------------------------------------------
+# Metrics: usage counts, visitors' conversations and topics
+# ---------------------------------------------------------------------------
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import services.metrics.store as metrics_store
+from pymongo.errors import ConnectionFailure
+from services.metrics import (
+    VisitorTurn,
+    answer_declined,
+    asked_for_person,
+    build_report,
+    extract_keywords,
+    resolve_timezone,
+    top_keywords,
+)
+
+
+def _metrics_repo(client: TestClient) -> MetricsRepository:
+    return client.app.dependency_overrides[get_metrics_repository]()
+
+
+def _ask(
+    client: TestClient,
+    key: str,
+    origin: str,
+    message: str,
+    conversation_id: Optional[str] = None,
+    message_id: Optional[str] = None,
+    page: Optional[str] = None,
+):
+    body: Dict[str, Any] = {"message": message}
+    for name, value in (("conversation_id", conversation_id), ("message_id", message_id), ("page", page)):
+        if value:
+            body[name] = value
+    res = client.post(f"/api/public/v1/widgets/{key}/chat", headers={"Origin": origin}, json=body)
+    assert res.status_code == 200, res.text
+    assert _sse_events(res.text)[-1] == "[DONE]"
+    return res
+
+
+def test_groq_stream_reports_token_usage() -> None:
+    """Groq sends token counts on the last chunk (x_groq.usage); the done event must carry them."""
+
+    def chunk(text: Optional[str], usage: Any = None) -> SimpleNamespace:
+        choices = [SimpleNamespace(delta=SimpleNamespace(content=text))] if text is not None else []
+        return SimpleNamespace(choices=choices, usage=None, x_groq=SimpleNamespace(usage=usage) if usage else None)
+
+    class _Stream:
+        def __init__(self, chunks: list) -> None:
+            self._chunks = chunks
+
+        def __enter__(self):
+            return iter(self._chunks)
+
+        def __exit__(self, *exc: Any) -> None:
+            return None
+
+    final_usage = SimpleNamespace(prompt_tokens=19, completion_tokens=2, total_tokens=21)
+    chunks = [chunk("Hel"), chunk("lo"), chunk(None, final_usage)]
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kwargs: _Stream(chunks)))
+    )
+    events = _sse_events("".join(GroqLLMService(client=client).stream_chat([{"role": "user", "content": "Hi"}])))
+    assert events[:2] == [{"delta": "Hel"}, {"delta": "lo"}]
+    assert events[2]["usage"] == {"prompt_tokens": 19, "completion_tokens": 2, "total_tokens": 21}
+    assert events[-1] == "[DONE]"
+
+
+def test_keywords_from_visitor_questions() -> None:
+    assert extract_keywords("What are your opening hours on Sundays?") == [
+        ("opening", "opening"), ("hour", "hours"), ("sunday", "sundays"), ("opening hour", "opening hours"),
+    ]
+    # Plurals share a key with their singular; common words never become keywords
+    assert [k for k, _ in extract_keywords("Prices? What is the price")] == ["price"]
+    assert extract_keywords("Hi, can you please tell me how?") == []
+    # Words that only say where ("near", "behind") are no topic either
+    assert [k for k, _ in extract_keywords("Where can I park my car near the cafe?")] == ["park", "car", "cafe"]
+    # Links, email addresses and numbers are dropped, so they never show up as "topics"
+    keys = [k for k, _ in extract_keywords("Mail john.doe@gmail.com about order 4471, see https://acme.com/x")]
+    assert keys == ["mail", "order"]
+    # Other scripts keep whole words (a regex \w would split Hindi at its vowel signs)
+    assert extract_keywords("हिंदी में कीमत क्या है") == [("हिंदी", "हिंदी"), ("कीमत", "कीमत")]
+    assert [k for k, _ in extract_keywords("solar panel ki price kya hai")] == ["solar", "panel", "price", "solar panel"]
+
+
+def test_top_keywords_count_conversations_and_prefer_phrases() -> None:
+    def conversation(*labels: str) -> Dict[str, Any]:
+        pairs = [pair for label in labels for pair in extract_keywords(label)]
+        return {"keywords": [k for k, _ in pairs], "labels": dict(pairs)}
+
+    docs = [
+        conversation("opening hours", "opening hours"),   # twice in one conversation: counts once
+        conversation("Opening hours on Sunday"),
+        conversation("refund", "opening times"),
+        conversation("refunds"),
+    ]
+    top = top_keywords(docs)
+    assert top[:3] == [
+        {"key": "opening", "label": "opening", "conversations": 3},
+        # On a tie, the phrase comes first: it says more than a single word
+        {"key": "opening hour", "label": "opening hours", "conversations": 2},
+        # "refund" and "refunds" are one topic, shown as typed most often (a tie keeps the first seen)
+        {"key": "refund", "label": "refund", "conversations": 2},
+    ]
+    # "hour" only ever appears inside "opening hours", so it isn't listed on its own
+    assert all(t["key"] != "hour" for t in top)
+    # A phrase seen in one conversation only isn't listed
+    assert all(t["key"] != "opening time" for t in top)
+
+
+def test_metrics_follow_the_owners_local_days() -> None:
+    repo = _memory_metrics_repo()
+
+    def ask(at: datetime, question: str = "Opening hours?") -> None:
+        repo.record_visitor_turn(VisitorTurn(
+            customer_id="tz_co", widget_id="w-1234567890", conversation_id=f"c-{at:%d%H%M}xx", origin=None,
+            question=question, answer="9 to 6", matched=1, usage={"prompt_tokens": 5, "completion_tokens": 2},
+            wait_ms=800, error=False, at=at,
+        ))
+
+    utc = timezone.utc
+    ask(datetime(2026, 12, 1, 18, 29, tzinfo=utc))   # 23:59 on 1 December in India
+    ask(datetime(2026, 12, 1, 18, 31, tzinfo=utc))   # 00:01 on 2 December in India
+    ask(datetime(2026, 11, 24, 6, 0, tzinfo=utc))    # in the comparison period
+    ask(datetime(2026, 11, 26, 12, 0, tzinfo=utc))   # after the comparison period's end: in neither
+    now = datetime(2026, 12, 3, 6, 0, tzinfo=utc)
+
+    india, label = resolve_timezone("Asia/Kolkata", 330)  # by name, or by offset without tzdata
+    assert label in ("Asia/Kolkata", "UTC+05:30")
+    report = build_report(repo, "tz_co", 7, india, label, now=now)
+    by_date = {d["date"]: d for d in report["daily"]}
+    assert report["range"] == {"days": 7, "timezone": label, "start": "2026-11-27", "end": "2026-12-03"}
+    assert by_date["2026-12-01"]["questions"] == 1 and by_date["2026-12-02"]["questions"] == 1
+    assert report["heatmap"][date(2026, 12, 1).weekday()][23] == 1
+    assert report["heatmap"][date(2026, 12, 2).weekday()][0] == 1
+    assert report["totals"]["questions"] == 2 and report["previous"]["questions"] == 1
+    assert report["totals"]["avg_wait_ms"] == 800
+    assert report["totals"]["tokens"] == {"total": 14, "visitors": 14, "tests": 0, "preview": 0, "playground": 0}
+    assert report["peak"]["day"] == {"date": "2026-12-01", "conversations": 1}
+
+    # The same moments in UTC fall on one day, in one hour
+    report = build_report(repo, "tz_co", 7, timezone.utc, "UTC", now=now)
+    assert {d["date"]: d["questions"] for d in report["daily"]}["2026-12-01"] == 2
+    assert report["peak"]["hour"] == {"weekday": date(2026, 12, 1).weekday(), "hour": 18, "questions": 2}
+
+    # An unknown zone falls back to the browser's offset
+    assert resolve_timezone("Not/A_Zone", -300)[1] == "UTC-05:00"
+
+
+def test_widget_activity_shows_in_metrics(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="cafe@example.com", customer_id="cafe_co")
+    test_client.post("/api/kb/dumps", headers=headers, json={
+        "folder_path": "menu",
+        "dumps": [{"title": "Menu", "text": "Flat white 180 rupees. Vegan cakes every weekend."}],
+    })
+    key = _live_widget(test_client, headers, ["cafe.example"])
+    origin = "https://cafe.example"
+
+    assert test_client.get(f"/api/public/v1/widgets/{key}/config", headers={"Origin": origin}).status_code == 200
+    opened = test_client.post(f"/api/public/v1/widgets/{key}/events", headers={"Origin": origin}, json={"type": "open"})
+    assert opened.status_code == 204
+    _ask(test_client, key, origin, "Do you have vegan cakes?", "conv-aaaa-1111")
+    _ask(test_client, key, origin, "What do vegan cakes cost?", "conv-aaaa-1111")
+    _ask(test_client, key, origin, "Where can I park?", "conv-bbbb-2222")
+
+    # The owner's own tests count toward tokens only
+    preview = test_client.post(f"/api/public/v1/widgets/{key}/chat", headers=headers, json={"message": "Test"})
+    assert preview.status_code == 200
+    assert test_client.get(f"/api/public/v1/widgets/{key}/config", headers=headers).status_code == 200
+    assert test_client.post(f"/api/public/v1/widgets/{key}/events", headers=headers, json={"type": "open"}).status_code == 204
+    assert test_client.post("/api/rag/chat/stream", headers=headers, json={"message": "Test"}).status_code == 200
+
+    res = test_client.get("/api/metrics", headers=headers, params={"days": 7, "tz": "UTC"})
+    assert res.status_code == 200, res.text
+    report = res.json()
+    totals = report["totals"]
+    assert {k: totals[k] for k in ("loads", "opens", "conversations", "questions")} == {
+        "loads": 1, "opens": 1, "conversations": 2, "questions": 3,
+    }
+    assert totals["answered"] + totals["unanswered"] == 3 and totals["errors"] == 0
+    # Mock stream: 14 tokens per answer
+    assert totals["tokens"] == {"total": 42 + 14 + 14, "visitors": 42, "tests": 28, "preview": 14, "playground": 14}
+    assert report["engagement"]["open_rate"] == 1.0 and report["engagement"]["questions_per_conversation"] == 1.5
+    assert sum(d["conversations"] for d in report["daily"]) == 2 and len(report["daily"]) == 7
+    # One conversation each; "vegan cakes" isn't listed as a phrase until a second one asks
+    assert report["keywords"] == {
+        "items": [
+            {"key": "cake", "label": "cakes", "conversations": 1},
+            {"key": "cost", "label": "cost", "conversations": 1},
+            {"key": "park", "label": "park", "conversations": 1},
+            {"key": "vegan", "label": "vegan", "conversations": 1},
+        ],
+        "conversations": 2,
+        "capped": False,
+    }
+
+    # History: newest first, without messages; a keyword narrows it
+    listing = test_client.get("/api/metrics/conversations", headers=headers, params={"days": 7}).json()
+    assert [c["first_question"] for c in listing["items"]] == ["Where can I park?", "Do you have vegan cakes?"]
+    assert listing["next"] is None
+    cafe = listing["items"][1]
+    assert cafe["questions"] == 2 and cafe["origin"] == origin and "messages" not in cafe
+    filtered = test_client.get("/api/metrics/conversations", headers=headers, params={"keyword": "cake"}).json()
+    assert [c["id"] for c in filtered["items"]] == [cafe["id"]]
+    page = test_client.get("/api/metrics/conversations", headers=headers, params={"limit": 1}).json()
+    assert len(page["items"]) == 1 and page["next"]
+    rest = test_client.get("/api/metrics/conversations", headers=headers, params={"limit": 1, "before": page["next"]}).json()
+    assert [c["id"] for c in rest["items"]] == [cafe["id"]]
+
+    transcript = test_client.get(f"/api/metrics/conversations/{cafe['id']}", headers=headers).json()
+    assert [m["role"] for m in transcript["messages"]] == ["user", "assistant", "user", "assistant"]
+    assert transcript["messages"][0]["text"] == "Do you have vegan cakes?"
+    assert transcript["messages"][1]["text"] == "[MOCK STREAM] Groq answer."
+    assert transcript["messages"][1]["tokens"] == 14
+
+    # Another customer sees none of it, and can't read or delete it
+    other = _signup_and_auth_headers(test_client, email="other@example.com", customer_id="other_co")
+    assert test_client.get("/api/metrics", headers=other).json()["totals"]["questions"] == 0
+    assert test_client.get("/api/metrics/conversations", headers=other).json()["items"] == []
+    assert test_client.get(f"/api/metrics/conversations/{cafe['id']}", headers=other).status_code == 404
+    assert test_client.delete(f"/api/metrics/conversations/{cafe['id']}", headers=other).status_code == 404
+
+    # Deleting removes the transcript but not the counts
+    assert test_client.delete(f"/api/metrics/conversations/{cafe['id']}", headers=headers).status_code == 204
+    assert test_client.get(f"/api/metrics/conversations/{cafe['id']}", headers=headers).status_code == 404
+    assert len(test_client.get("/api/metrics/conversations", headers=headers).json()["items"]) == 1
+    assert test_client.get("/api/metrics", headers=headers).json()["totals"]["conversations"] == 2
+
+    # Bad input
+    assert test_client.get("/api/metrics", headers=headers, params={"days": 14}).status_code == 422
+    assert test_client.get("/api/metrics", headers=headers, params={"offset": 2000}).status_code == 422
+    assert test_client.get("/api/metrics/conversations", headers=headers, params={"before": "soon"}).status_code == 422
+    assert test_client.get("/api/metrics").status_code == 401
+
+
+def test_widget_events_are_checked_and_limited(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="events@example.com", customer_id="events_co")
+    key = _live_widget(test_client, headers, ["events.example"])
+    url = f"/api/public/v1/widgets/{key}/events"
+    origin = {"Origin": "https://events.example"}
+
+    assert test_client.post(url, headers={"Origin": "https://copycat.example"}, json={"type": "open"}).status_code == 403
+    assert test_client.post(url, headers=origin, json={"type": "purchase"}).status_code == 422
+    assert test_client.post("/api/public/v1/widgets/pvq_live_unknown000/events", headers=origin, json={"type": "open"}).status_code == 404
+
+    statuses = [test_client.post(url, headers=origin, json={"type": "open"}).status_code for _ in range(31)]
+    assert statuses[:30] == [204] * 30 and statuses[30] == 429
+    assert test_client.get("/api/metrics", headers=headers).json()["totals"]["opens"] == 30
+
+
+def test_conversations_expire_and_stay_bounded(test_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(metrics_store, "MAX_QUESTIONS_PER_CONVERSATION", 2)
+    headers = _signup_and_auth_headers(test_client, email="long@example.com", customer_id="long_co")
+    key = _live_widget(test_client, headers, ["long.example"])
+    for question in ("one?", "two?", "three?"):
+        _ask(test_client, key, "https://long.example", question, "conv-long-0001")
+    _ask(test_client, key, "https://long.example", "From an old widget")  # no conversation id
+
+    repo = _metrics_repo(test_client)
+    stored = repo.conversations.docs
+    long_one = next(d for d in stored.values() if d["_id"].endswith(":conv-long-0001"))
+    assert long_one["questions"] == 2 and len(long_one["messages"]) == 4   # the third isn't stored...
+    totals = test_client.get("/api/metrics", headers=headers).json()["totals"]
+    assert totals["questions"] == 4 and totals["conversations"] == 2      # ...but it's counted
+
+    # Both kinds of document carry a date for MongoDB's TTL index to delete them by
+    last_at = datetime.fromisoformat(long_one["last_at"])
+    assert long_one["expires_at"] - last_at == timedelta(days=90)
+    slot = next(iter(repo.slots.docs.values()))
+    assert slot["expires_at"] - datetime.fromisoformat(slot["slot"]) == timedelta(days=400)
+    assert "text" not in json.dumps(slot, default=str)  # counters never hold what visitors wrote
+
+
+def test_metrics_failures_never_break_a_chat(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="sturdy@example.com", customer_id="sturdy_co")
+    key = _live_widget(test_client, headers, ["sturdy.example"])
+    repo = _metrics_repo(test_client)
+    repo._slots = _UnreachableCollection(ConnectionFailure("metrics database down"))
+    repo._conversations = _UnreachableCollection(ConnectionFailure("metrics database down"))
+
+    origin = {"Origin": "https://sturdy.example"}
+    assert test_client.get(f"/api/public/v1/widgets/{key}/config", headers=origin).status_code == 200
+    assert test_client.post(f"/api/public/v1/widgets/{key}/events", headers=origin, json={"type": "open"}).status_code == 204
+    res = _ask(test_client, key, "https://sturdy.example", "Still there?", "conv-sturdy-01")
+    assert "".join(e["delta"] for e in _sse_events(res.text) if isinstance(e, dict) and "delta" in e)
+
+
+def test_answers_that_lack_the_information_count_as_unanswered(test_client: TestClient) -> None:
+    # The widget's instructions say to answer "I don't have that information" when the
+    # documents don't contain the answer; retrieval alone returns passages for anything
+    for reply in (
+        "I don't have that information.",
+        "I’m sorry, I don’t have details about parking.",
+        "Sorry, there's no information about parking in what I have.",
+        "Parking isn't mentioned in the information I have.",
+        "I couldn't find anything about that.",
+        "मेरे पास इसकी जानकारी नहीं है।",
+    ):
+        assert answer_declined(reply), reply
+    for reply in (
+        "We're open 9am to 6pm, Monday to Saturday.",
+        "Yes! Vegan cakes every weekend.",
+        "Our refund policy: " + "x" * 300 + " I don't have more to add.",  # refusals come first
+    ):
+        assert not answer_declined(reply), reply
+
+    headers = _signup_and_auth_headers(test_client, email="gaps@example.com", customer_id="gaps_co")
+    test_client.post("/api/kb/dumps", headers=headers, json={
+        "folder_path": "faq", "dumps": [{"title": "Hours", "text": "Open 9 to 6, Monday to Saturday."}],
+    })
+    key = _live_widget(test_client, headers, ["gaps.example"])
+    manager = _kb_manager(test_client)
+
+    def declining_stream(**kwargs: Any):
+        yield f"data: {json.dumps({'delta': 'I don’t have that information.'})}\n\n"
+        yield f"data: {json.dumps({'done': True, 'model': 'm', 'usage': {'prompt_tokens': 9, 'completion_tokens': 6}})}\n\n"
+        yield "data: [DONE]\n\n"
+
+    manager.llm_service.stream_chat = declining_stream  # type: ignore[method-assign]
+    _ask(test_client, key, "https://gaps.example", "Where can I park?", "conv-gaps-0001")
+
+    totals = test_client.get("/api/metrics", headers=headers).json()["totals"]
+    assert (totals["answered"], totals["unanswered"]) == (0, 1)  # passages were found, but not the answer
+    listing = test_client.get("/api/metrics/conversations", headers=headers, params={"show": "unanswered"}).json()
+    assert [c["unanswered"] for c in listing["items"]] == [1]
+    reply = test_client.get(f"/api/metrics/conversations/{listing['items'][0]['id']}", headers=headers).json()["messages"][1]
+    assert reply["matched"] > 0 and reply["answered"] is False
+
+
+def _declining_stream(**kwargs: Any):
+    """A model reply that says the documents don't hold the answer."""
+    yield f"data: {json.dumps({'delta': 'I don’t have that information.'})}\n\n"
+    yield f"data: {json.dumps({'done': True, 'model': 'm', 'usage': {'prompt_tokens': 9, 'completion_tokens': 6}})}\n\n"
+    yield "data: [DONE]\n\n"
+
+
+def test_visitors_rate_answers(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="rate@example.com", customer_id="rate_co")
+    key = _live_widget(test_client, headers, ["rate.example"])
+    origin = "https://rate.example"
+    url = f"/api/public/v1/widgets/{key}/feedback"
+    _ask(test_client, key, origin, "Opening hours?", "conv-rate-0001", message_id="msg-rate-0001")
+    _ask(test_client, key, origin, "Do you deliver?", "conv-rate-0001", message_id="msg-rate-0002")
+
+    def rate(message_id: str, rating: Optional[str], request_headers: Optional[Dict[str, str]] = None) -> int:
+        body = {"conversation_id": "conv-rate-0001", "message_id": message_id, "rating": rating}
+        return test_client.post(url, headers=request_headers or {"Origin": origin}, json=body).status_code
+
+    def numbers() -> tuple:
+        report = test_client.get("/api/metrics", headers=headers).json()
+        return report["totals"]["helpful"], report["totals"]["not_helpful"], report["engagement"]["satisfaction"]
+
+    assert numbers() == (0, 0, None)
+    assert rate("msg-rate-0001", "up") == 204 and rate("msg-rate-0002", "down") == 204
+    assert numbers() == (1, 1, 0.5)
+    # Changing a rating moves it, the same rating twice counts once, and null takes it back
+    assert rate("msg-rate-0002", "up") == 204 and rate("msg-rate-0002", "up") == 204
+    assert numbers() == (2, 0, 1.0)
+    assert rate("msg-rate-0001", None) == 204
+    assert numbers() == (1, 0, 1.0)
+
+    conversation = test_client.get("/api/metrics/conversations", headers=headers).json()["items"][0]
+    assert (conversation["helpful"], conversation["not_helpful"]) == (1, 0)
+    transcript = test_client.get(f"/api/metrics/conversations/{conversation['id']}", headers=headers).json()
+    assert [m["rating"] for m in transcript["messages"] if m["role"] == "assistant"] == [None, "up"]
+
+    assert rate("msg-rate-0002", "down") == 204
+    shown = test_client.get("/api/metrics/conversations", headers=headers, params={"show": "not_helpful"}).json()
+    assert [c["not_helpful"] for c in shown["items"]] == [1]
+
+    # Unknown answers and the owner's own preview change nothing; bad input is refused
+    assert rate("msg-unknown-01", "up") == 204
+    assert rate("msg-rate-0001", "up", request_headers=headers) == 204
+    assert numbers() == (0, 1, 0.0)
+    assert rate("msg-rate-0001", "love") == 422
+    assert rate("bad id!", "up") == 422
+    assert rate("msg-rate-0001", "up", request_headers={"Origin": "https://copycat.example"}) == 403
+    assert test_client.get("/api/metrics/conversations", headers=headers, params={"show": "everything"}).status_code == 422
+
+    # The share rated counts only answers that offered thumbs: an older widget sends no message id
+    assert test_client.get("/api/metrics", headers=headers).json()["engagement"]["rated_rate"] == 0.5
+    _ask(test_client, key, origin, "Any parking?", "conv-rate-0002")
+    report = test_client.get("/api/metrics", headers=headers).json()
+    assert report["totals"]["questions"] == 3 and report["engagement"]["rated_rate"] == 0.5
+
+
+def test_gaps_pages_and_requests_for_a_person(test_client: TestClient) -> None:
+    for question in (
+        "Can I talk to a real person?",
+        "What's your phone number?",
+        "Do you have a customer care number?",
+        "How do I get in touch?",
+        "kisi se baat karni hai",
+        "मुझे आपसे बात करनी है",
+    ):
+        assert asked_for_person(question), question
+    for question in ("What are your opening hours?", "Is the person who baked this vegan?", "Do you sell phone cases?"):
+        assert not asked_for_person(question), question
+
+    headers = _signup_and_auth_headers(test_client, email="pages@example.com", customer_id="pages_co")
+    test_client.post("/api/kb/dumps", headers=headers, json={
+        "folder_path": "menu", "dumps": [{"title": "Menu", "text": "Vegan cakes every weekend."}],
+    })
+    key = _live_widget(test_client, headers, ["pages.example"])
+    origin = "https://pages.example"
+    manager = _kb_manager(test_client)
+    answering = manager.llm_service.stream_chat
+
+    _ask(test_client, key, origin, "Do you have vegan cakes?", "conv-page-0001", page="/menu")
+    manager.llm_service.stream_chat = _declining_stream  # type: ignore[method-assign]
+    _ask(test_client, key, origin, "Where can I park my car?", "conv-page-0002", page="/visit?utm_source=mail#map")
+    _ask(test_client, key, origin, "Can I park my bike outside?", "conv-page-0003", page="/visit")
+    _ask(test_client, key, origin, "Can I talk to a real person?", "conv-page-0004", page="/contact")
+    manager.llm_service.stream_chat = answering  # type: ignore[method-assign]
+
+    report = test_client.get("/api/metrics", headers=headers).json()
+    gaps = report["gaps"]
+    assert gaps["questions"] == 3 and len(gaps["recent"]) == 3
+    park = next(item for item in gaps["items"] if item["key"] == "park")
+    assert park["questions"] == 2
+    assert park["example"] in {"Where can I park my car?", "Can I park my bike outside?"}
+    assert all(item["key"] != "vegan" for item in gaps["items"])  # answered: no gap
+    # Words from exactly the same questions make one gap, in the question's word order
+    person = [item for item in gaps["items"] if "person" in item["keys"]]
+    assert len(person) == 1 and person[0]["keys"] == ["talk", "real", "person"]
+    # ...and words the question puts side by side read as their phrase
+    assert person[0]["label"] == "talk · real person" and person[0]["key"] == "talk"
+    assert person[0]["questions"] == 1 and person[0]["example"] == "Can I talk to a real person?"
+    texts = [item["example"] for item in gaps["items"]]
+    assert len(texts) == len({(t, i["questions"]) for t, i in zip(texts, gaps["items"])})
+    # Pages are the website's host and the path: never a query string or fragment
+    assert report["pages"]["items"] == [
+        {"page": "pages.example/visit", "conversations": 2},
+        {"page": "pages.example/contact", "conversations": 1},
+        {"page": "pages.example/menu", "conversations": 1},
+    ]
+    assert report["totals"]["person_requests"] == 1
+    assert report["engagement"]["fast_rate"] == 1.0 and report["engagement"]["fast_answer_ms"] == 3000
+    visitor_tokens = report["totals"]["tokens"]["visitors"]
+    assert report["engagement"]["tokens_per_conversation"] == round(visitor_tokens / 4)
+
+    # A slow answer lowers the share that started fast. Answers timed before fast and slow were
+    # counted (only the wait was kept, or an earlier "fast" counter without its "slow" twin)
+    # stay out of the share, though their waits still count.
+    repo = _metrics_repo(test_client)
+    repo.count("pages_co", {"questions": 1, "answered": 1, "waits": 1, "wait_ms": 9000})
+    repo.count("pages_co", {"questions": 1, "answered": 1, "waits": 1, "wait_ms": 800, "fast": 1})
+    repo.record_visitor_turn(VisitorTurn(
+        customer_id="pages_co", widget_id="w-1234567890", conversation_id="conv-page-slow1", origin=origin,
+        question="Is the cake fresh?", answer="Baked today.", matched=1, usage=None, wait_ms=5000, error=False,
+    ))
+    later = test_client.get("/api/metrics", headers=headers).json()
+    assert (later["totals"]["fast_answers"], later["totals"]["slow_answers"]) == (4, 1)
+    assert later["engagement"]["fast_rate"] == 0.8
+    assert later["totals"]["avg_wait_ms"] > report["totals"]["avg_wait_ms"]
+
+    def listing(**params: str) -> list:
+        res = test_client.get("/api/metrics/conversations", headers=headers, params=params)
+        assert res.status_code == 200, res.text
+        return sorted(c["first_question"] for c in res.json()["items"])
+
+    assert listing(page="pages.example/visit") == ["Can I park my bike outside?", "Where can I park my car?"]
+    assert listing(show="asked_for_person") == ["Can I talk to a real person?"]
+    assert listing(show="unanswered", keyword="park") == ["Can I park my bike outside?", "Where can I park my car?"]
+    person = test_client.get("/api/metrics/conversations", headers=headers, params={"show": "asked_for_person"}).json()
+    asked = test_client.get(f"/api/metrics/conversations/{person['items'][0]['id']}", headers=headers).json()
+    assert asked["person_requests"] == 1 and asked["messages"][0]["asked_for_person"] is True
+
+    # A page that isn't a path is dropped, never a reason to refuse the question
+    _ask(test_client, key, origin, "Hello?", "conv-page-0005", page="javascript:alert(1)")
+    stored = _metrics_repo(test_client).conversations.docs
+    assert next(d for d in stored.values() if d["_id"].endswith(":conv-page-0005"))["page"] is None
+    assert not any("?" in (d.get("page") or "") or "#" in (d.get("page") or "") for d in stored.values())
+
+
+def test_time_saved_uses_the_owners_own_minutes(test_client: TestClient) -> None:
+    headers = _signup_and_auth_headers(test_client, email="saved@example.com", customer_id="saved_co")
+    test_client.post("/api/kb/dumps", headers=headers, json={
+        "folder_path": "faq", "dumps": [{"title": "Hours", "text": "Open 9 to 6, Monday to Saturday."}],
+    })
+    key = _live_widget(test_client, headers, ["saved.example"])
+    _ask(test_client, key, "https://saved.example", "When are you open?", "conv-saved-001")
+    _ask(test_client, key, "https://saved.example", "Open on Saturday?", "conv-saved-001")
+
+    def report() -> Dict[str, Any]:
+        return test_client.get("/api/metrics", headers=headers).json()
+
+    # No figure of ours: until the owner gives theirs, there is no estimate
+    assert report()["settings"] == {"minutes_per_question": None} and report()["time_saved_minutes"] is None
+    saved = test_client.put("/api/metrics/settings", headers=headers, json={"minutes_per_question": 7.5})
+    assert saved.status_code == 200 and saved.json() == {"minutes_per_question": 7.5}
+    assert report()["totals"]["answered"] == 2 and report()["time_saved_minutes"] == 15.0
+
+    other = _signup_and_auth_headers(test_client, email="saved2@example.com", customer_id="saved_co2")
+    assert test_client.get("/api/metrics", headers=other).json()["settings"] == {"minutes_per_question": None}
+
+    for bad in (0, -5, 481, "lots"):
+        assert test_client.put("/api/metrics/settings", headers=headers, json={"minutes_per_question": bad}).status_code == 422
+    assert test_client.put("/api/metrics/settings", json={"minutes_per_question": 5}).status_code == 401
+    cleared = test_client.put("/api/metrics/settings", headers=headers, json={"minutes_per_question": None})
+    assert cleared.json() == {"minutes_per_question": None} and report()["time_saved_minutes"] is None

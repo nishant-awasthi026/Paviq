@@ -1,12 +1,15 @@
 """Studio routes for the website widget: allowed websites, appearance, scope and key."""
 import os
-from typing import Any, Dict
+import secrets
+from datetime import datetime
+from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import ValidationError
 
 from services.auth.security import get_current_user
 from services.widgets import (
+    OPAQUE_ORIGIN,
     DomainError,
     WidgetAppearance,
     WidgetRepository,
@@ -41,13 +44,32 @@ def _status(widget: Dict[str, Any]) -> str:
     return "live"
 
 
+def _loaded_since(widget: Dict[str, Any], at: Any) -> bool:
+    """Has the widget loaded on a website at or after this time?"""
+    seen_at = (widget.get("last_seen") or {}).get("at")
+    try:
+        return bool(seen_at and at) and datetime.fromisoformat(seen_at) >= datetime.fromisoformat(at)
+    except (TypeError, ValueError):
+        return False
+
+
+def _still_refused(widget: Dict[str, Any], item: Dict[str, Any], allowed: List[str]) -> bool:
+    origin = item.get("origin")
+    if not origin:
+        return False
+    if origin == OPAQUE_ORIGIN:
+        # A page opened from a file can't be allowed. Once the widget has loaded on a
+        # website since, the owner has served the page properly.
+        return not _loaded_since(widget, item.get("at"))
+    return not is_origin_allowed(origin, allowed)  # once a refused site is added, stop listing it
+
+
 def _studio_view(widget: Dict[str, Any], request: Request) -> Dict[str, Any]:
     allowed = widget.get("allowed_domains") or []
     blocked = [
         {**item, "suggested_entry": entry_for_origin(item["origin"])}
         for item in widget.get("blocked_origins") or []
-        # Once a refused site has been added, stop listing it
-        if item.get("origin") and not is_origin_allowed(item["origin"], allowed)
+        if _still_refused(widget, item, allowed)
     ]
     return {
         "public_key": widget["public_key"],
@@ -98,7 +120,9 @@ def update_widget(
         fields["enabled"] = body.enabled
     if body.allowed_domains is not None:
         try:
-            fields["allowed_domains"] = normalize_domains(body.allowed_domains)
+            fields["allowed_domains"] = normalize_domains(
+                body.allowed_domains, saved=widget.get("allowed_domains") or []
+            )
         except DomainError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     try:
@@ -108,6 +132,11 @@ def update_widget(
         if body.scope is not None:
             merged = {**(widget.get("scope") or {}), **body.scope.model_dump(exclude_unset=True)}
             fields["scope"] = WidgetScope.model_validate(merged).model_dump()
+            saved = WidgetScope.model_validate(widget.get("scope") or {}).model_dump()
+            if fields["scope"] != saved:
+                # Widgets drop conversations kept from the old scope: their answers came from
+                # documents the widget no longer answers from
+                fields["scope_version"] = secrets.token_hex(6)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=_first_error(exc)) from exc
 
