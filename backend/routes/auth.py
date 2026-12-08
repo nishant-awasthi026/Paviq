@@ -1,4 +1,6 @@
+"""Sign up, log in, and the signed-in user's profile."""
 from typing import Any, Dict
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from services.auth.db import UserRepository, _to_user_response, get_user_repository
@@ -19,12 +21,12 @@ from services.auth.security import (
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
-def _signup_user(body: UserSignupRequest, repo: UserRepository) -> Dict[str, Any]:
-    hashed = hash_password(body.password)
+@router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def signup(body: UserSignupRequest, repo: UserRepository = Depends(get_user_repository)) -> Dict[str, Any]:
     try:
         user = repo.create_user(
             email=body.email,
-            hashed_password=hashed,
+            hashed_password=hash_password(body.password),
             name=body.name,
             country=body.country,
             business_name=body.business_name,
@@ -33,33 +35,8 @@ def _signup_user(body: UserSignupRequest, repo: UserRepository) -> Dict[str, Any
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-
-    token = create_access_token(
-        subject=user["id"],
-        customer_id=user["customer_id"],
-        extra_claims={"email": user["email"]},
-    )
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user": user,
-    }
-
-
-@router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def signup(
-    body: UserSignupRequest,
-    repo: UserRepository = Depends(get_user_repository),
-) -> Dict[str, Any]:
-    return _signup_user(body, repo)
-
-
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register(
-    body: UserSignupRequest,
-    repo: UserRepository = Depends(get_user_repository),
-) -> Dict[str, Any]:
-    return _signup_user(body, repo)
+    token = create_access_token(subject=user["id"], customer_id=user["customer_id"], extra_claims={"email": user["email"]})
+    return {"access_token": token, "token_type": "bearer", "user": user}
 
 
 @router.post("/login", response_model=AuthResponse)

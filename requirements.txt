@@ -18,7 +18,7 @@ qdrant-client==1.20.0
 groq==1.7.0
 sentence-transformers==6.3.0
 transformers==5.24.1
-torch==2.15.0
+torch==2.15.0          # CPU build in the Dockerfile; the default wheel brings ~3 GB of CUDA libraries
 numpy==2.5.5
 scikit-learn==1.9.1
 
@@ -28,6 +28,5 @@ python-docx==1.2.0
 openpyxl==3.1.5
 python-pptx==1.0.2
 
-# HTTP & Testing
+# HTTP
 httpx==0.29.0
-pytest==9.2.0

@@ -1,6 +1,6 @@
 /* ==========================================================================
    Paviq design tokens
-   Shared by landing.html (through its Tailwind config) and styles.css (studio).
+   Shared by landing.html (through its compiled Tailwind stylesheet) and styles.css (studio).
 
    Structure follows a dark product-UI system: a near-black canvas, a four-step
    surface ladder, hairline borders instead of shadows, and ONE scarce accent.
@@ -13,6 +13,28 @@
      ink-tertiary on canvas ........... 3.62:1   (disabled text and control borders ONLY)
      control-border vs surface-1 ...... 3.30:1   (non-text contrast for inputs)
    ========================================================================== */
+
+/* ---- Fonts, self-hosted from /static/fonts (variable woff2, one file per subset) ---- */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("fonts/atkinson-hyperlegible-next-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 500; font-display: swap;
+  src: url("fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 500; font-display: swap;
+  src: url("fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 :root {
   color-scheme: dark;
@@ -27,6 +49,7 @@
   --color-hairline: #23252a;          /* default 1px card border, dividers */
   --color-hairline-strong: #34343a;   /* hovered cards, featured card */
   --color-hairline-tertiary: #3e3e44; /* nested surfaces */
+  --color-stage-edge: #4a4e57;        /* Tutorial 3D stage: steps not reached yet, quiet but visible */
   --color-control-border: #62666d;    /* inputs, selects, checkboxes (3:1) */
 
   /* ---- Text ------------------------------------------------------------ */
@@ -40,7 +63,9 @@
   --color-accent-hover: #3ee0c5;
   --color-accent-pressed: #00b89a;
   --color-on-accent: #010102;
-  --color-focus: rgba(0, 212, 177, 0.7);
+  --color-focus: color-mix(in srgb, var(--color-accent) 70%, transparent);
+  --color-accent-ring: color-mix(in srgb, var(--color-accent) 20%, transparent); /* soft halo round a focused field */
+  --color-selection: color-mix(in srgb, var(--color-accent) 28%, transparent);
 
   /* ---- Semantic (app states only; keep off marketing chrome) ------------ */
   --color-success: #4cc38a;
@@ -49,10 +74,33 @@
   --color-warning-soft: rgba(242, 193, 78, 0.1);
   --color-danger: #ff7a7a;
   --color-danger-soft: rgba(255, 122, 122, 0.1);
-  --color-overlay: rgba(1, 1, 2, 0.72);
+  --color-danger-line: color-mix(in srgb, var(--color-danger) 40%, transparent); /* border of a danger toast or button */
+
+  /* ---- Veils: the canvas or a surface, see-through ---------------------- */
+  --color-overlay: color-mix(in srgb, var(--color-canvas) 72%, transparent);      /* behind dialogs and the phone drawer */
+  --color-canvas-veil: color-mix(in srgb, var(--color-canvas) 88%, transparent);  /* sticky bars over scrolling content */
+  --color-surface-veil: color-mix(in srgb, var(--color-surface-1) 86%, transparent); /* labels floating over the 3D stage */
+  --color-scrim: color-mix(in srgb, var(--color-canvas) 42%, transparent);        /* dims a screenshot around its callout */
+
+  /* ---- Data visualization (Metrics tab) ---------------------------------
+     Dark steps of the dataviz reference palette, checked against surface-1
+     with its validate_palette.js: CVD separation 27.5, contrast >= 3:1, and
+     monotone, single-hue ramps. Charts take every colour from here.
+       series      blue, then orange: always in this order, never cycled
+       sequential  one blue hue: darkest = least, lightest = most           */
+  --viz-series-1: #338ced;
+  --viz-series-2: #e76624;
+  --viz-seq-1: #1757ac;
+  --viz-seq-2: #2370cd;
+  --viz-seq-3: #338ced;
+  --viz-seq-4: #6aabf1;
+  --viz-seq-5: #b6d5f8;
+  --viz-empty: var(--color-surface-4);  /* a heatmap hour with nothing in it */
+  --viz-grid: var(--color-hairline);
+  --viz-axis: var(--color-hairline-strong);
 
   /* ---- Typography ------------------------------------------------------ */
-  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* size / line-height / tracking. Display tracking runs negative, eyebrows positive. */
@@ -96,6 +144,7 @@
   /* ---- Elevation: surface + hairline, not shadow ------------------------ */
   --edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04); /* faint top edge on lifted panels */
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);           /* only for floating layers: toasts, drawers, popovers */
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.55);          /* modal dialogs, the highest layer */
 
   /* ---- Layout ---------------------------------------------------------- */
   --container: 1200px;
@@ -124,16 +173,14 @@
 code, pre, kbd, samp, .mono { font-variant-ligatures: none; }
 
 ::selection {
-  background: rgba(0, 212, 177, 0.28);
+  background: var(--color-selection);
   color: var(--color-ink);
 }
 
+/* Reduced motion: every state change stays visible and nothing travels. Colour and
+   opacity still ease, briefly. Each surface swaps its own movement for a fade or a
+   pulse: styles.css (studio), tools/landing-css/src.css (landing), widget.js, and the
+   GSAP code in app.js and landing-motion.js. */
 @media (prefers-reduced-motion: reduce) {
-  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  :root { --dur-fast: 80ms; --dur: 120ms; --dur-slow: 160ms; }
 }

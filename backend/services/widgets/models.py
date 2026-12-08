@@ -5,6 +5,8 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from services.metrics.store import CONVERSATION_ID_PATTERN, MAX_PAGE_CHARS
+
 HEX_COLOR = r"^#[0-9a-fA-F]{6}$"
 DEFAULT_ACCENT = "#00d4b1"
 DEFAULT_GREETING = "Hi! How can I help you today?"
@@ -117,6 +119,13 @@ class PublicChatRequest(BaseModel):
 
     message: str = Field(..., min_length=1, max_length=1000)
     history: List[ChatHistoryItem] = Field(default_factory=list, max_length=20)
+    # Random, made by the visitor's browser for each conversation: groups its questions
+    # in the owner's Metrics tab. Says nothing about who the visitor is.
+    conversation_id: Optional[str] = Field(default=None, pattern=CONVERSATION_ID_PATTERN)
+    # Random, made by the browser for each question: the visitor rates the answer by it
+    message_id: Optional[str] = Field(default=None, pattern=CONVERSATION_ID_PATTERN)
+    # The path of the page the visitor is on, like /pricing: the Metrics tab's top pages
+    page: Optional[str] = None
 
     @field_validator("message")
     @classmethod
@@ -125,3 +134,31 @@ class PublicChatRequest(BaseModel):
         if not cleaned:
             raise ValueError("Message can't be empty")
         return cleaned
+
+    @field_validator("page", mode="before")
+    @classmethod
+    def path_only(cls, v: object) -> Optional[str]:
+        """Keep only the path: a query string or fragment can hold a visitor's details.
+
+        Anything else becomes None rather than refusing the question over it.
+        """
+        if not isinstance(v, str):
+            return None
+        path = v.strip().split("?", 1)[0].split("#", 1)[0]
+        if not path.startswith("/") or any(c.isspace() or ord(c) < 32 for c in path):
+            return None
+        return path[:MAX_PAGE_CHARS]
+
+
+class WidgetEvent(BaseModel):
+    """Something a visitor did that the widget reports for the Metrics tab."""
+
+    type: Literal["open"]  # opened the chat window (page views are counted from config requests)
+
+
+class WidgetFeedback(BaseModel):
+    """A visitor's rating of one answer; a null rating takes it back."""
+
+    conversation_id: str = Field(..., pattern=CONVERSATION_ID_PATTERN)
+    message_id: str = Field(..., pattern=CONVERSATION_ID_PATTERN)
+    rating: Optional[Literal["up", "down"]] = None

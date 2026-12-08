@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
-from services.widgets.domains import is_origin_allowed, parse_origin
+from services.widgets.domains import OPAQUE_ORIGIN, is_origin_allowed, parse_origin
 
 
 class WidgetAccessError(Exception):
@@ -60,10 +60,14 @@ def check_widget_access(
 
     origin = canonical_origin(origin_header)
     if origin is None:
+        opaque = (origin_header or "").strip().lower() == OPAQUE_ORIGIN
         raise WidgetAccessError(
             403,
             "origin_required",
             "The widget only works on websites (http or https). Pages opened from a file can't use it.",
+            # A browser on a page opened from a file: the owner is shown how to fix it.
+            # A client that sent no Origin at all isn't a page anyone can fix.
+            origin=OPAQUE_ORIGIN if opaque else None,
         )
     if not is_origin_allowed(origin, widget.get("allowed_domains") or []):
         raise WidgetAccessError(

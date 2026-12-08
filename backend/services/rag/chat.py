@@ -1,19 +1,25 @@
 """One chat turn, shared by the studio Playground and the website widget.
 
-Both entry points call these functions, so what a customer tests in the
-Playground is exactly what visitors get from the widget on their website:
-the same system prompt, retrieval settings and model.
+Both entry points call these functions, so the Playground and the widget use
+the same retrieval settings and model. The widget's system prompt is different:
+it never describes the knowledge base (see build_public_system_prompt). The
+preview in the studio's Embed tab shows exactly what visitors get.
 
     turn = prepare_chat_turn(manager, customer_id, "Do you ship to Canada?")
-    answer = complete_chat_turn(manager, turn)          # whole answer at once
     events = stream_chat_turn(manager, turn)            # Server-Sent Events
+
+stream_chat_turn takes an on_finish callback that receives a TurnOutcome (the answer,
+token usage, timings) once the stream ends; the routes use it to record usage metrics.
 """
 from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass
-from typing import Any, Dict, Iterator, List, Optional, Sequence
+import time
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence
+
+from services.rag.system_prompt import build_public_system_prompt
 
 logger = logging.getLogger("paviq.chat")
 
@@ -84,20 +90,27 @@ def prepare_chat_turn(
     customer_id: str,
     message: str,
     history: Optional[Sequence[Any]] = None,
-    **retrieval_options: Any,
+    public: bool = False,
+    folder_path: Optional[str] = None,
+    tags: Optional[Sequence[str]] = None,
 ) -> ChatTurn:
     """Retrieve context and build the LLM messages for one question.
 
-    retrieval_options go to KnowledgeBaseManager.retrieve_context (folder_path, tags,
-    top_k, ...). Raises ValueError when those options are invalid.
+    public: a website visitor is asking. The model then gets a system prompt that says
+    nothing about the knowledge base (see build_public_system_prompt), so a widget limited
+    to one folder can't reveal what the others hold.
+    folder_path and tags narrow the search. The settings are read once and shared by the
+    prompt and the search.
     """
     cfg = manager.get_config(customer_id)
-    system_prompt = manager.get_resolved_system_prompt(customer_id)
+    system_prompt = (
+        build_public_system_prompt(cfg.system_prompt)
+        if public
+        else manager.get_resolved_system_prompt(customer_id, cfg)
+    )
     past = clean_history(history)
     retrieval = manager.retrieve_context(
-        customer_id=customer_id,
-        query=retrieval_query(message, past),
-        **retrieval_options,
+        customer_id, retrieval_query(message, past), cfg=cfg, folder_path=folder_path, tags=tags
     )
     context = retrieval.get("context") or ""
     user_content = f"Context:\n{context}\n\nQuestion: {message}" if context else message
@@ -122,28 +135,6 @@ def fallback_answer(turn: ChatTurn) -> str:
     if turn.context:
         return f"{head}Based on your knowledge base:\n\n{turn.context}"
     return f"{head}No matching information was found in the knowledge base for your query."
-
-
-def complete_chat_turn(manager: Any, turn: ChatTurn) -> Dict[str, Any]:
-    """Answer in one piece. Never raises: if the LLM fails, it returns the passages instead."""
-    cfg = turn.config
-    if not manager.llm_service.is_configured():
-        return {"answer": fallback_answer(turn), "model": cfg.llm_model, "usage": None}
-    try:
-        result = manager.llm_service.chat(
-            messages=turn.messages,
-            model=cfg.llm_model,
-            temperature=cfg.temperature,
-            max_tokens=cfg.max_tokens,
-        )
-    except Exception as exc:
-        logger.warning("LLM call failed for customer %s: %s", turn.customer_id, exc)
-        return {"answer": fallback_answer(turn), "model": cfg.llm_model, "usage": {"error": str(exc)}}
-    return {
-        "answer": result["content"],
-        "model": result.get("model", cfg.llm_model),
-        "usage": result.get("usage"),
-    }
 
 
 def public_sources(turn: ChatTurn) -> List[Dict[str, str]]:
@@ -172,21 +163,36 @@ def _event_data(event: str) -> Any:
         return None
 
 
-def stream_chat_turn(
+@dataclass
+class TurnOutcome:
+    """How one streamed answer went. Handed to stream_chat_turn's on_finish callback."""
+
+    model: Optional[str] = None
+    usage: Optional[Dict[str, Any]] = None   # prompt_tokens / completion_tokens, when the model reports them
+    error: bool = False                      # the answer failed part-way
+    completed: bool = False                  # False when the reader left before the end
+    first_text_at: Optional[float] = None    # time.monotonic() when the first words were sent
+    finished_at: Optional[float] = None
+    parts: List[str] = field(default_factory=list)
+
+    @property
+    def answer(self) -> str:
+        return "".join(self.parts)
+
+    def add_text(self, text: str) -> None:
+        if self.first_text_at is None:
+            self.first_text_at = time.monotonic()
+        self.parts.append(text)
+
+
+def _answer_events(
     manager: Any,
     turn: ChatTurn,
+    outcome: TurnOutcome,
     *,
-    public: bool = False,
-    include_sources: bool = False,
+    public: bool,
+    include_sources: bool,
 ) -> Iterator[str]:
-    """Stream one answer as Server-Sent Events.
-
-    Events: {"delta": "..."} for each piece of text, one closing event, then [DONE].
-      studio:  {"done": true, "model": "...", "usage": {...}}
-      public:  {"done": true, "sources": [{"title": "..."}]}   (empty unless include_sources)
-    If the model fails part-way, an {"error": "..."} event comes before [DONE], so the
-    reader gets a message instead of a dropped connection. Public errors stay generic.
-    """
     cfg = turn.config
 
     def closing(model: Optional[str], usage: Any) -> Dict[str, Any]:
@@ -194,8 +200,14 @@ def stream_chat_turn(
             return {"done": True, "sources": public_sources(turn) if include_sources else []}
         return {"done": True, "model": model or cfg.llm_model, "usage": usage}
 
+    if not public:
+        # The studio's Playground lists the passages the answer is based on, before it arrives
+        yield sse({"sources": turn.sources})
+
     if not manager.llm_service.is_configured():
-        yield sse({"delta": fallback_answer(turn)})
+        answer = fallback_answer(turn)
+        outcome.add_text(answer)
+        yield sse({"delta": answer})
         yield sse(closing(cfg.llm_model, None))
         yield SSE_DONE
         return
@@ -211,13 +223,50 @@ def stream_chat_turn(
             if not isinstance(data, dict):
                 continue  # [DONE] (sent once, below) or anything unreadable
             if data.get("done"):
+                outcome.model = data.get("model") or outcome.model
+                outcome.usage = data.get("usage") if isinstance(data.get("usage"), dict) else None
                 yield sse(closing(data.get("model"), data.get("usage")))
             elif data.get("error"):
                 raise RuntimeError(str(data["error"]))
             elif data.get("delta"):
+                outcome.add_text(str(data["delta"]))
                 yield sse({"delta": data["delta"]})
     except Exception as exc:
+        outcome.error = True
         logger.exception("LLM stream failed for customer %s", turn.customer_id)
         detail = str(exc).strip()[:300] or exc.__class__.__name__
         yield sse({"error": PUBLIC_ERROR_MESSAGE if public else f"The model stopped before finishing: {detail}"})
     yield SSE_DONE
+
+
+def stream_chat_turn(
+    manager: Any,
+    turn: ChatTurn,
+    *,
+    public: bool = False,
+    include_sources: bool = False,
+    on_finish: Optional[Callable[[TurnOutcome], None]] = None,
+) -> Iterator[str]:
+    """Stream one answer as Server-Sent Events.
+
+    Events: {"delta": "..."} for each piece of text, one closing event, then [DONE].
+      studio:  first {"sources": [passages with scores]}, last {"done": true, "model": "...", "usage": {...}}
+      public:  last {"done": true, "sources": [{"title": "..."}]}   (empty unless include_sources)
+    If the model fails part-way, an {"error": "..."} event comes before [DONE], so the
+    reader gets a message instead of a dropped connection. Public errors stay generic.
+
+    on_finish(outcome) runs once the stream ends, also when the reader leaves early.
+    It runs after the last event is sent, so it never delays the answer, and an error
+    in it is logged, never passed to the reader.
+    """
+    outcome = TurnOutcome(model=turn.config.llm_model)
+    try:
+        yield from _answer_events(manager, turn, outcome, public=public, include_sources=include_sources)
+        outcome.completed = True
+    finally:
+        outcome.finished_at = time.monotonic()
+        if on_finish is not None:
+            try:
+                on_finish(outcome)
+            except Exception:
+                logger.exception("Recording chat usage failed for customer %s", turn.customer_id)

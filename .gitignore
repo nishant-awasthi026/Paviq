@@ -20,3 +20,6 @@ qdrant_storage/
 Thumbs.db
 .vscode/
 .idea/
+
+# Node tooling (tools/landing-css builds frontend/landing.css)
+node_modules/

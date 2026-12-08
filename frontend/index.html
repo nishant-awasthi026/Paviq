@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paviq Studio</title>
   <link rel="icon" type="image/png" href="/static/logo-mark.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/static/tokens.css" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
@@ -29,7 +27,16 @@
       <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
       <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.75 5.7 3.75 9S14.5 18.3 12 21c-2.5-2.7-3.75-5.7-3.75-9S9.5 5.7 12 3z"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-7"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+      <symbol id="i-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 14.5h18M9 10v9"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
       <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+      <symbol id="i-thumb-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11M3 11a1 1 0 0 1 1-1h3l4-7a2 2 0 0 1 3 1.7L13.5 9h5.2a2 2 0 0 1 2 2.3l-1.3 7.5a2.5 2.5 0 0 1-2.5 2.2H4a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="i-thumb-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(180 12 12)" d="M7 10v11M3 11a1 1 0 0 1 1-1h3l4-7a2 2 0 0 1 3 1.7L13.5 9h5.2a2 2 0 0 1 2 2.3l-1.3 7.5a2.5 2.5 0 0 1-2.5 2.2H4a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="i-person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+      <symbol id="i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="5.5" r="2"/><path d="M7.5 18.5h8a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6h8"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     </defs>
   </svg>
 
@@ -38,8 +45,8 @@
   <!-- ═══════════════════════════════════════════════
        AUTH VIEW (split: form | product context)
   ═══════════════════════════════════════════════ -->
-  <section id="auth-view" class="auth-shell" aria-labelledby="auth-title">
-    <div class="auth-pane">
+  <div id="auth-view" class="auth-shell">
+    <main class="auth-pane">
       <div class="auth-inner">
         <a href="/" class="auth-logo" aria-label="Paviq home">
           <img src="/static/logo-lockup.png" alt="Paviq" width="84" height="30" />
@@ -49,12 +56,13 @@
         <p class="auth-subtitle">Sign in to your workspace, or create one to start building your assistant.</p>
 
         <div class="auth-tabs" role="tablist" aria-label="Account">
-          <button id="tab-login-btn"  class="auth-tab active" type="button" role="tab" aria-selected="true"  aria-controls="login-form">Sign in</button>
-          <button id="tab-signup-btn" class="auth-tab"        type="button" role="tab" aria-selected="false" aria-controls="signup-form">Create account</button>
+          <button id="tab-login-btn"  class="auth-tab active" type="button" role="tab" aria-selected="true"  aria-controls="login-panel">Sign in</button>
+          <button id="tab-signup-btn" class="auth-tab"        type="button" role="tab" aria-selected="false" aria-controls="signup-panel">Create account</button>
         </div>
 
         <!-- Sign in -->
-        <form id="login-form" class="form-stack" role="tabpanel" aria-labelledby="tab-login-btn">
+        <div id="login-panel" role="tabpanel" aria-labelledby="tab-login-btn">
+        <form id="login-form" class="form-stack">
           <label class="field">
             <span class="field-label">Work email</span>
             <input type="email" id="login-email" required placeholder="you@company.com" autocomplete="email" />
@@ -65,9 +73,11 @@
           </label>
           <button type="submit" class="btn btn-primary btn-block">Sign in</button>
         </form>
+        </div>
 
         <!-- Create account -->
-        <form id="signup-form" class="form-stack hidden" role="tabpanel" aria-labelledby="tab-signup-btn">
+        <div id="signup-panel" class="hidden" role="tabpanel" aria-labelledby="tab-signup-btn" hidden>
+        <form id="signup-form" class="form-stack">
           <div class="grid-2">
             <label class="field">
               <span class="field-label">Name</span>
@@ -98,10 +108,11 @@
           </div>
           <button type="submit" class="btn btn-primary btn-block">Create account</button>
         </form>
+        </div>
 
         <a href="/" class="auth-back"><svg class="icon-sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>Back to home</a>
       </div>
-    </div>
+    </main>
 
     <aside class="auth-aside" aria-label="What you can do in Paviq">
       <div class="auth-aside-inner">
@@ -118,12 +129,12 @@
         </div>
       </div>
     </aside>
-  </section>
+  </div>
 
   <!-- ═══════════════════════════════════════════════
        APP VIEW
   ═══════════════════════════════════════════════ -->
-  <div id="app-view" class="app-shell hidden">
+  <div id="app-view" class="app-shell hidden" hidden>
 
     <!-- SIDEBAR (drawer below 900px) -->
     <aside id="sidebar" class="sidebar" aria-label="Studio navigation">
@@ -139,6 +150,12 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Primary">
+        <span class="nav-group-label" id="nav-learn">Learn</span>
+        <div role="group" aria-labelledby="nav-learn">
+          <button class="nav-item" data-tab="tutorial" type="button">
+            <svg aria-hidden="true"><use href="#i-route"/></svg>Tutorial
+          </button>
+        </div>
         <span class="nav-group-label" id="nav-build">Build</span>
         <div role="group" aria-labelledby="nav-build">
           <button class="nav-item active" data-tab="kb" type="button" aria-current="page">
@@ -158,6 +175,12 @@
         <div role="group" aria-labelledby="nav-ship">
           <button class="nav-item" data-tab="embed" type="button">
             <svg aria-hidden="true"><use href="#i-code"/></svg>Embed
+          </button>
+        </div>
+        <span class="nav-group-label" id="nav-measure">Measure</span>
+        <div role="group" aria-labelledby="nav-measure">
+          <button class="nav-item" data-tab="metrics" type="button">
+            <svg aria-hidden="true"><use href="#i-chart"/></svg>Metrics
           </button>
         </div>
       </nav>
@@ -550,11 +573,6 @@
             <p class="page-desc">Ask questions the way your visitors will, and check which passages each answer used.</p>
           </div>
           <div class="topbar-actions">
-            <label class="switch">
-              <input type="checkbox" id="chat-stream-toggle" role="switch" checked />
-              <span class="switch-track" aria-hidden="true"></span>
-              <span>Stream replies</span>
-            </label>
             <button id="chat-clear-btn" class="btn btn-secondary" type="button">Clear chat</button>
           </div>
         </header>
@@ -571,12 +589,15 @@
                 </div>
               </div>
               <form id="chat-form" class="chat-input-bar">
-                <div class="chat-filters">
-                  <label class="sr-only" for="chat-folder-filter">Limit to folder</label>
-                  <input type="text" id="chat-folder-filter" placeholder="Limit to folder (optional)" />
-                  <label class="sr-only" for="chat-tags-filter">Limit to tags</label>
-                  <input type="text" id="chat-tags-filter" placeholder="Limit to tags, e.g. faq, billing" />
-                </div>
+                <details id="chat-scope" class="chat-scope">
+                  <summary>Limit to a folder or tags</summary>
+                  <div class="chat-filters">
+                    <label class="sr-only" for="chat-folder-filter">Limit to folder</label>
+                    <input type="text" id="chat-folder-filter" placeholder="Limit to folder (optional)" />
+                    <label class="sr-only" for="chat-tags-filter">Limit to tags</label>
+                    <input type="text" id="chat-tags-filter" placeholder="Limit to tags, e.g. faq, billing" />
+                  </div>
+                </details>
                 <div class="chat-send-row">
                   <label class="sr-only" for="chat-input">Your question</label>
                   <input type="text" id="chat-input" placeholder="Ask a question about your documents…" required autocomplete="off" />
@@ -683,6 +704,10 @@
                   <h2 class="card-title">Install on your website</h2>
                   <p class="card-desc">Paste it once. Settings you save here and documents you add apply automatically, without pasting again.</p>
                 </div>
+                <div id="local-snippet-note" class="notice" hidden>
+                  <strong>For testing on this computer only.</strong>
+                  This snippet loads Paviq from <code id="local-snippet-host">127.0.0.1</code>, an address that means "this computer" to every browser, so your visitors can't reach it. Run Paviq at a public https address before you add the snippet to a live website.
+                </div>
                 <div class="code-window">
                   <div class="code-head">
                     <div id="snippet-tabs" class="code-tabs" role="tablist" aria-label="Install instructions by platform"></div>
@@ -754,10 +779,11 @@
                   <div class="form-stack">
                     <label class="field">
                       <span class="field-label">Answer from</span>
-                      <select id="widget-folder">
+                      <select id="widget-folder" aria-describedby="widget-folder-note">
                         <option value="">All documents</option>
                       </select>
                     </label>
+                    <p id="widget-folder-note" class="muted small-text">Visitors' chats use only your assistant's name, role and tone from Configuration → System prompt, plus your custom instructions in Custom mode. The auto-generated prompt isn't sent, because it describes every folder. If you use Custom mode, keep your instructions free of anything visitors shouldn't see.</p>
                     <label class="checkbox-label">
                       <input type="checkbox" id="widget-show-sources" />
                       Show visitors which document each answer came from
@@ -789,9 +815,411 @@
         </div>
       </section>
 
+      <!-- ════════════════════════════════════════
+           METRICS
+      ════════════════════════════════════════ -->
+      <section id="panel-metrics" class="tab-panel hidden" aria-labelledby="metrics-title">
+        <header class="topbar">
+          <button class="icon-btn sidebar-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#i-menu"/></svg>
+          </button>
+          <div class="topbar-text">
+            <h1 id="metrics-title" class="page-title" tabindex="-1">Metrics</h1>
+            <p class="page-desc">How visitors use your assistant: chats, busiest times, topics and tokens.</p>
+          </div>
+          <div class="topbar-actions">
+            <fieldset class="segmented" id="metrics-range">
+              <legend class="sr-only">Show the last</legend>
+              <label><input type="radio" name="metrics-range" value="7" checked /><span>7 days</span></label>
+              <label><input type="radio" name="metrics-range" value="30" /><span>30 days</span></label>
+              <label><input type="radio" name="metrics-range" value="90" /><span>90 days</span></label>
+            </fieldset>
+            <button id="metrics-refresh-btn" class="btn btn-ghost" type="button"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+          </div>
+        </header>
+
+        <div id="metrics-page" class="page metrics-page">
+          <p id="metrics-range-note" class="metrics-range-note">&nbsp;</p>
+
+          <div id="metrics-empty" class="notice hidden">
+            <strong>No visitors yet in this period.</strong>
+            Once your widget is on a website, page views and chats show up here within a minute.
+            <button id="metrics-to-embed" class="link-btn" type="button">Set up the widget in Embed</button>
+          </div>
+
+          <dl id="metrics-kpis" class="stats">
+            <div class="stat">
+              <dt class="stat-label">Conversations</dt>
+              <dd id="kpi-conversations" class="stat-value"><span class="skeleton" style="width: 40%; margin-top: 10px"></span></dd>
+              <dd id="kpi-conversations-note" class="stat-note">&nbsp;</dd>
+            </div>
+            <div class="stat">
+              <dt class="stat-label">Questions asked</dt>
+              <dd id="kpi-questions" class="stat-value"><span class="skeleton" style="width: 40%; margin-top: 10px"></span></dd>
+              <dd id="kpi-questions-note" class="stat-note">&nbsp;</dd>
+            </div>
+            <div class="stat">
+              <dt class="stat-label">Answered from your documents</dt>
+              <dd id="kpi-answered" class="stat-value"><span class="skeleton" style="width: 40%; margin-top: 10px"></span></dd>
+              <dd id="kpi-answered-note" class="stat-note">&nbsp;</dd>
+            </div>
+            <div class="stat">
+              <dt class="stat-label">Rated helpful by visitors</dt>
+              <dd id="kpi-satisfaction" class="stat-value"><span class="skeleton" style="width: 40%; margin-top: 10px"></span></dd>
+              <dd id="kpi-satisfaction-note" class="stat-note">&nbsp;</dd>
+            </div>
+            <div class="stat">
+              <dt class="stat-label">Team time saved <span class="stat-tag">estimate</span></dt>
+              <dd id="kpi-saved" class="stat-value"><span class="skeleton" style="width: 40%; margin-top: 10px"></span></dd>
+              <dd id="kpi-saved-note" class="stat-note">&nbsp;</dd>
+            </div>
+            <div class="stat">
+              <dt class="stat-label">Tokens used</dt>
+              <dd id="kpi-tokens" class="stat-value"><span class="skeleton" style="width: 40%; margin-top: 10px"></span></dd>
+              <dd id="kpi-tokens-note" class="stat-note">&nbsp;</dd>
+            </div>
+          </dl>
+
+          <div class="grid">
+            <!-- Chats per day -->
+            <section class="card span-8" aria-labelledby="chats-chart-title">
+              <div class="card-header row-between">
+                <div class="min-w-0">
+                  <h2 id="chats-chart-title" class="card-title">Chats per day</h2>
+                  <p id="chats-chart-desc" class="card-desc">Conversations visitors started each day.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-table-toggle="chats" aria-pressed="false" aria-controls="chats-chart chats-table"><svg aria-hidden="true"><use href="#i-table"/></svg>Table</button>
+              </div>
+              <div id="chats-chart" class="chart"></div>
+              <div id="chats-table" class="chart-table hidden"></div>
+            </section>
+
+            <!-- Engagement -->
+            <section class="card span-4" aria-labelledby="engagement-title">
+              <div class="card-header">
+                <h2 id="engagement-title" class="card-title">Engagement</h2>
+                <p class="card-desc">From seeing the chat bubble to asking a question.</p>
+              </div>
+              <ol id="engagement-funnel" class="funnel"></ol>
+              <dl id="engagement-stats" class="mini-stats"></dl>
+            </section>
+
+            <!-- Busiest times -->
+            <section class="card span-8" aria-labelledby="heatmap-title">
+              <div class="card-header row-between">
+                <div class="min-w-0">
+                  <h2 id="heatmap-title" class="card-title">Busiest times</h2>
+                  <p id="heatmap-desc" class="card-desc">Questions by day of the week and hour.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-table-toggle="heatmap" aria-pressed="false" aria-controls="heatmap heatmap-table"><svg aria-hidden="true"><use href="#i-table"/></svg>Table</button>
+              </div>
+              <div id="heatmap" class="heatmap-wrap"></div>
+              <div id="heatmap-table" class="chart-table hidden"></div>
+              <div class="heat-legend" aria-hidden="true">
+                <span>Fewer</span>
+                <span class="heat-swatch heat-1"></span><span class="heat-swatch heat-2"></span><span class="heat-swatch heat-3"></span><span class="heat-swatch heat-4"></span><span class="heat-swatch heat-5"></span>
+                <span>More</span>
+                <span class="heat-swatch heat-0 heat-legend-none"></span><span>None</span>
+              </div>
+              <p id="heatmap-peak" class="chart-caption"></p>
+            </section>
+
+            <!-- Answer quality -->
+            <section class="card span-4" aria-labelledby="quality-title">
+              <div class="card-header">
+                <h2 id="quality-title" class="card-title">Answer quality</h2>
+                <p class="card-desc">How well and how fast your assistant answered visitors.</p>
+              </div>
+              <dl id="quality-stats" class="mini-stats mini-stats-flush"></dl>
+            </section>
+
+            <!-- Knowledge gaps -->
+            <section class="card span-8" aria-labelledby="gaps-title">
+              <div class="card-header row-between">
+                <div class="min-w-0">
+                  <h2 id="gaps-title" class="card-title">Knowledge gaps</h2>
+                  <p class="card-desc">Topics of the questions your assistant couldn't answer. A document that covers one closes the gap.</p>
+                </div>
+                <button id="gaps-add-btn" class="btn btn-ghost btn-sm" type="button"><svg aria-hidden="true"><use href="#i-upload"/></svg>Add documents</button>
+              </div>
+              <ol id="gap-list" class="gap-list"></ol>
+              <p id="gaps-note" class="topics-note muted small-text"></p>
+            </section>
+
+            <!-- Topics -->
+            <section class="card span-4" aria-labelledby="topics-title">
+              <div class="card-header">
+                <h2 id="topics-title" class="card-title">What visitors ask about</h2>
+                <p id="topics-desc" class="card-desc">Words and phrases from visitors' questions. Pick one to see those conversations.</p>
+              </div>
+              <ol id="topic-list" class="topic-list"></ol>
+              <p id="topics-note" class="topics-note muted small-text"></p>
+            </section>
+
+            <!-- Tokens -->
+            <section class="card span-8" aria-labelledby="tokens-chart-title">
+              <div class="card-header row-between">
+                <div class="min-w-0">
+                  <h2 id="tokens-chart-title" class="card-title">Tokens per day</h2>
+                  <p id="tokens-chart-desc" class="card-desc">Tokens the model used for answers.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-table-toggle="tokens" aria-pressed="false" aria-controls="tokens-chart tokens-table"><svg aria-hidden="true"><use href="#i-table"/></svg>Table</button>
+              </div>
+              <ul class="legend" aria-label="Legend">
+                <li><span class="swatch swatch-1" aria-hidden="true"></span>Visitors</li>
+                <li><span class="swatch swatch-2" aria-hidden="true"></span>Your tests in Embed preview and Playground</li>
+              </ul>
+              <div id="tokens-chart" class="chart"></div>
+              <div id="tokens-table" class="chart-table hidden"></div>
+            </section>
+
+            <!-- Top pages -->
+            <section class="card span-4" aria-labelledby="pages-title">
+              <div class="card-header">
+                <h2 id="pages-title" class="card-title">Top pages</h2>
+                <p class="card-desc">Pages where visitors started conversations. Pick one to see them.</p>
+              </div>
+              <ol id="page-list" class="topic-list"></ol>
+              <p id="pages-note" class="topics-note muted small-text"></p>
+            </section>
+
+            <!-- Conversation history -->
+            <section id="conversations-card" class="card span-12" aria-labelledby="conversations-title">
+              <div class="card-header row-between">
+                <div class="min-w-0">
+                  <h2 id="conversations-title" class="card-title" tabindex="-1">Conversations</h2>
+                  <p class="card-desc">What visitors asked and what your assistant answered, newest first.</p>
+                </div>
+                <div class="filter-chips" role="group" aria-label="Show conversations">
+                  <button class="filter-chip" type="button" data-history-filter="all" aria-pressed="true">All</button>
+                  <button class="filter-chip" type="button" data-history-filter="unanswered" aria-pressed="false">Unanswered</button>
+                  <button class="filter-chip" type="button" data-history-filter="not_helpful" aria-pressed="false">Not helpful</button>
+                  <button class="filter-chip" type="button" data-history-filter="asked_for_person" aria-pressed="false">Asked for a person</button>
+                </div>
+              </div>
+              <div id="history-topic" class="active-filter hidden">
+                <span><span id="history-filter-kind">Topic</span>: <strong id="history-topic-label"></strong></span>
+                <button id="history-topic-clear" class="btn btn-ghost btn-xs" type="button">Clear<span class="sr-only"> this filter</span></button>
+              </div>
+              <ul id="conversation-list" class="conversation-list"></ul>
+              <button id="conversations-more-btn" class="btn btn-secondary btn-block hidden" type="button">Show more</button>
+              <p class="card-note muted small-text">Visitors' questions and answers are kept for 90 days, then deleted automatically. Deleting a conversation removes it at once, though it still counts in the totals above. Mention in your website's privacy policy that chats are stored.</p>
+            </section>
+          </div>
+          <p id="chart-live" class="sr-only" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════
+           TUTORIAL
+           The 3D stage is decoration; every step's text, list and screenshot carry the content.
+           Each list item holds its annotation on the screenshot, as percentages of the image:
+           data-box="left top right bottom" outlines the target, data-pin="x y" places its number.
+      ════════════════════════════════════════ -->
+      <section id="panel-tutorial" class="tab-panel hidden" aria-labelledby="tutorial-title">
+        <header class="topbar">
+          <button class="icon-btn sidebar-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#i-menu"/></svg>
+          </button>
+          <div class="topbar-text">
+            <h1 id="tutorial-title" class="page-title" tabindex="-1">Tutorial</h1>
+            <p class="page-desc">Four steps to a chatbot on your site, and a fifth that shows what to add next.</p>
+          </div>
+        </header>
+
+        <div class="page tutorial-page">
+          <div id="tutorial-stage" class="tutorial-stage" aria-hidden="true"></div>
+
+          <ol id="tutorial-steps" class="tutorial-steps" aria-label="Tutorial steps">
+            <li><button type="button" class="tutorial-step" data-step="0" aria-current="step"><span class="tutorial-step-num" aria-hidden="true">1</span><span class="tutorial-step-name">Add your documents</span></button></li>
+            <li><button type="button" class="tutorial-step" data-step="1"><span class="tutorial-step-num" aria-hidden="true">2</span><span class="tutorial-step-name">Tune, or don't</span></button></li>
+            <li><button type="button" class="tutorial-step" data-step="2"><span class="tutorial-step-num" aria-hidden="true">3</span><span class="tutorial-step-name">Ask it a question</span></button></li>
+            <li><button type="button" class="tutorial-step" data-step="3"><span class="tutorial-step-num" aria-hidden="true">4</span><span class="tutorial-step-name">Put it on your site</span></button></li>
+            <li><button type="button" class="tutorial-step" data-step="4"><span class="tutorial-step-num" aria-hidden="true">5</span><span class="tutorial-step-name">See what to add next</span></button></li>
+          </ol>
+
+          <!-- Step 1 -->
+          <article class="tutorial-panel" data-step-panel="0" aria-labelledby="tutorial-step-1">
+            <div class="tutorial-copy">
+              <p class="tutorial-count">Step 1 of 5, in Knowledge Base</p>
+              <h2 id="tutorial-step-1" class="tutorial-heading">Add your documents</h2>
+              <p class="tutorial-lede">Your assistant answers only from what you add here. Upload files or paste text, and organise it in folders and tags.</p>
+              <ol class="tutorial-points">
+                <li data-box="4.6 45 32 52.4" data-pin="22 65"><span class="tutorial-point-num" aria-hidden="true">1</span><p><strong>Make a folder</strong> for each topic, like support/billing. Later you can choose which folders the chatbot on your site answers from.</p></li>
+                <li data-box="36.4 80.4 63.6 87.4" data-pin="50 95.2"><span class="tutorial-point-num" aria-hidden="true">2</span><p><strong>Upload files</strong>: PDF, Word, Excel, PowerPoint, Markdown or text. Each file is split into passages and indexed.</p></li>
+                <li data-box="68.2 32.8 95.4 43.8" data-pin="92 22.5"><span class="tutorial-point-num" aria-hidden="true">3</span><p><strong>Paste text</strong> for a policy or an FAQ answer you don't have as a file.</p></li>
+              </ol>
+              <button type="button" class="btn btn-secondary tutorial-open" data-open-tab="kb"><svg aria-hidden="true"><use href="#i-folder"/></svg>Open Knowledge Base</button>
+            </div>
+            <figure class="tutorial-shot">
+              <div class="shot-frame">
+                <img src="/static/tutorial/knowledge-base.webp" width="2080" height="1300" decoding="async" alt="The Knowledge Base page, with cards for folders, uploading files and pasting text." />
+              </div>
+            </figure>
+          </article>
+
+          <!-- Step 2 -->
+          <article class="tutorial-panel" data-step-panel="1" aria-labelledby="tutorial-step-2" hidden>
+            <div class="tutorial-copy">
+              <p class="tutorial-count">Step 2 of 5, in Configuration</p>
+              <h2 id="tutorial-step-2" class="tutorial-heading">Tune, or don't</h2>
+              <p class="tutorial-lede">These defaults work for most documents. Change any of them when an answer isn't right.</p>
+              <ol class="tutorial-points">
+                <li data-box="52.3 41.2 95.4 73.2" data-pin="95.4 41.2"><span class="tutorial-point-num" aria-hidden="true">1</span><p><strong>Models</strong>: the embedding model matches questions to passages, and the language model writes the answer.</p></li>
+                <li data-box="4.6 80.6 49.2 88.6" data-pin="47.4 84.6"><span class="tutorial-point-num" aria-hidden="true">2</span><p><strong>Retrieval</strong>: how many passages it reads before it answers.</p></li>
+                <li data-box="52.3 93.6 69.9 99.6" data-pin="77 96.6"><span class="tutorial-point-num" aria-hidden="true">3</span><p><strong>Generate from documents</strong> writes the system prompt for you. You can also set the assistant's name, role and tone yourself.</p></li>
+                <li data-box="85.4 2.4 97.4 9.1" data-pin="81.6 13.6"><span class="tutorial-point-num" aria-hidden="true">4</span><p><strong>Save changes</strong> when you're done. Chunking changes apply to new uploads, and Reindex all in the Knowledge Base applies them to the rest.</p></li>
+              </ol>
+              <button type="button" class="btn btn-secondary tutorial-open" data-open-tab="config"><svg aria-hidden="true"><use href="#i-sliders"/></svg>Open Configuration</button>
+            </div>
+            <figure class="tutorial-shot">
+              <div class="shot-frame">
+                <img src="/static/tutorial/configuration.webp" width="2080" height="1300" decoding="async" loading="lazy" alt="The Configuration page, with cards for chunking, models, retrieval and the system prompt." />
+              </div>
+            </figure>
+          </article>
+
+          <!-- Step 3 -->
+          <article class="tutorial-panel" data-step-panel="2" aria-labelledby="tutorial-step-3" hidden>
+            <div class="tutorial-copy">
+              <p class="tutorial-count">Step 3 of 5, in Playground</p>
+              <h2 id="tutorial-step-3" class="tutorial-heading">Ask it a question</h2>
+              <p class="tutorial-lede">Ask what your visitors would ask, before anyone else sees it.</p>
+              <ol class="tutorial-points">
+                <li data-box="35.8 18.2 63.3 25.8" data-pin="29.5 22"><span class="tutorial-point-num" aria-hidden="true">1</span><p><strong>Your question</strong>, typed the way a visitor would.</p></li>
+                <li data-box="5 27.2 46.8 38" data-pin="53 32.6"><span class="tutorial-point-num" aria-hidden="true">2</span><p><strong>The answer</strong>, with the model that wrote it and the tokens it used.</p></li>
+                <li data-box="68.5 30 95.1 52.4" data-pin="82 61"><span class="tutorial-point-num" aria-hidden="true">3</span><p><strong>Sources</strong>: the passages behind the answer, each with its similarity score. If the right passage is missing, add a document (step 1) or change the settings (step 2).</p></li>
+              </ol>
+              <button type="button" class="btn btn-secondary tutorial-open" data-open-tab="chat"><svg aria-hidden="true"><use href="#i-chat"/></svg>Open Playground</button>
+            </div>
+            <figure class="tutorial-shot">
+              <div class="shot-frame">
+                <img src="/static/tutorial/playground.webp" width="2080" height="1300" decoding="async" loading="lazy" alt="The Playground: a question about the office coffee machine, the answer, and the passage it came from with its similarity score." />
+              </div>
+            </figure>
+          </article>
+
+          <!-- Step 4 -->
+          <article class="tutorial-panel" data-step-panel="3" aria-labelledby="tutorial-step-4" hidden>
+            <div class="tutorial-copy">
+              <p class="tutorial-count">Step 4 of 5, in Embed</p>
+              <h2 id="tutorial-step-4" class="tutorial-heading">Put it on your site</h2>
+              <p class="tutorial-lede">Paste the script tag once. Documents you add and settings you save later reach your site without pasting again.</p>
+              <ol class="tutorial-points">
+                <li data-box="4.6 48.4 55.4 55.2" data-pin="37 61"><span class="tutorial-point-num" aria-hidden="true">1</span><p><strong>Add your website.</strong> Your widget loads only on websites you add. Requests from anywhere else are refused.</p></li>
+                <li data-box="46.7 92.8 54.7 98.8" data-pin="44 82.2"><span class="tutorial-point-num" aria-hidden="true">2</span><p><strong>Copy the script tag</strong> and paste it into your site, just before <code>&lt;/body&gt;</code>. The tabs show where it goes in WordPress, Shopify and other platforms.</p></li>
+                <li data-box="61.6 2.4 97.4 9.1" data-pin="57.6 5.8"><span class="tutorial-point-num" aria-hidden="true">3</span><p><strong>Save changes</strong> after you set the title, colour, greeting and the folders it answers from. Widget on switches it off and on.</p></li>
+                <li data-box="60.6 56.8 94.9 99.6" data-pin="94.9 56.8"><span class="tutorial-point-num" aria-hidden="true">4</span><p><strong>Preview</strong> shows your saved settings on a sample page.</p></li>
+              </ol>
+              <button type="button" class="btn btn-secondary tutorial-open" data-open-tab="embed"><svg aria-hidden="true"><use href="#i-code"/></svg>Open Embed</button>
+            </div>
+            <figure class="tutorial-shot">
+              <div class="shot-frame">
+                <img src="/static/tutorial/embed.webp" width="2080" height="1300" decoding="async" loading="lazy" alt="The Embed page, with the allowed websites, the script tag to install, and a preview of the chat bubble on a sample page." />
+              </div>
+            </figure>
+          </article>
+
+          <!-- Step 5 -->
+          <article class="tutorial-panel" data-step-panel="4" aria-labelledby="tutorial-step-5" hidden>
+            <div class="tutorial-copy">
+              <p class="tutorial-count">Step 5 of 5, in Metrics</p>
+              <h2 id="tutorial-step-5" class="tutorial-heading">See what to add next</h2>
+              <p class="tutorial-lede">Once visitors chat, Metrics shows what they asked, how they rated the answers, and the knowledge gaps: topics your documents don't cover.</p>
+              <ol class="tutorial-points">
+                <li data-box="4.6 33.6 63.6 41.4" data-pin="45 29"><span class="tutorial-point-num" aria-hidden="true">1</span><p><strong>A knowledge gap</strong>: a topic visitors asked about that your documents don't cover, with one of their questions.</p></li>
+                <li data-box="4.6 41.6 19.1 45.4" data-pin="27 43.5"><span class="tutorial-point-num" aria-hidden="true">2</span><p><strong>See these conversations</strong> to read what visitors asked.</p></li>
+                <li data-box="4.6 26.2 18.3 32" data-pin="24 29.1"><span class="tutorial-point-num" aria-hidden="true">3</span><p><strong>Add documents</strong> takes you back to step 1 to close the gap.</p></li>
+              </ol>
+              <button type="button" class="btn btn-secondary tutorial-open" data-open-tab="metrics"><svg aria-hidden="true"><use href="#i-chart"/></svg>Open Metrics</button>
+            </div>
+            <figure class="tutorial-shot">
+              <div class="shot-frame">
+                <img src="/static/tutorial/metrics.webp" width="2080" height="1300" decoding="async" loading="lazy" alt="The Metrics page, with knowledge gaps from visitors' unanswered questions and the topics visitors ask about." />
+              </div>
+            </figure>
+          </article>
+
+          <nav class="tutorial-nav" aria-label="Tutorial">
+            <button id="tutorial-prev" type="button" class="btn btn-ghost"><svg aria-hidden="true"><use href="#i-arrow-left"/></svg>Back</button>
+            <button id="tutorial-next" type="button" class="btn btn-primary"><span id="tutorial-next-label">Next step</span><svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          </nav>
+          <p id="tutorial-live" class="sr-only" aria-live="polite"></p>
+        </div>
+      </section>
+
     </main>
   </div>
 
+  <!-- One conversation from the Metrics tab: every question and answer kept -->
+  <dialog id="conversation-dialog" class="sheet-dialog" aria-labelledby="conversation-title" aria-describedby="conversation-meta">
+    <header class="sheet-head">
+      <div class="min-w-0">
+        <h2 id="conversation-title" class="sheet-title">Conversation</h2>
+        <p id="conversation-meta" class="muted small-text"></p>
+      </div>
+      <button class="icon-btn" type="button" data-dialog-close aria-label="Close">
+        <svg aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <ol id="conversation-messages" class="transcript" aria-label="Messages"></ol>
+    <footer class="sheet-foot">
+      <button id="conversation-delete-btn" class="btn btn-danger" type="button"><svg aria-hidden="true"><use href="#i-trash"/></svg>Delete conversation</button>
+      <button class="btn btn-secondary" type="button" data-dialog-close>Close</button>
+    </footer>
+  </dialog>
+
+  <!-- The owner's own figure for the "Team time saved" estimate -->
+  <dialog id="time-saved-dialog" class="sheet-dialog sheet-narrow" aria-labelledby="time-saved-title">
+    <form id="time-saved-form" novalidate>
+      <header class="sheet-head">
+        <div class="min-w-0">
+          <h2 id="time-saved-title" class="sheet-title">Estimate your team's time saved</h2>
+        </div>
+        <button class="icon-btn" type="button" data-dialog-close aria-label="Close">
+          <svg aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </header>
+      <div class="sheet-body">
+        <label class="field">
+          <span class="field-label">Minutes your team spends answering one question</span>
+          <input type="number" id="minutes-per-question" min="0.5" max="480" step="0.5" inputmode="decimal" required aria-describedby="time-saved-help time-saved-error" />
+        </label>
+        <p id="time-saved-help" class="muted small-text">The estimate is the questions your assistant answered from your documents, times these minutes. Use your own figure, for example from your support inbox.</p>
+        <p id="time-saved-error" class="field-error hidden" role="alert"></p>
+      </div>
+      <footer class="sheet-foot">
+        <button id="time-saved-clear" class="btn btn-ghost" type="button">Remove the estimate</button>
+        <div class="sheet-actions">
+          <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Chart tooltips: a visual copy of what the live region and table views also say -->
+  <div id="chart-tooltip" class="chart-tooltip" aria-hidden="true" hidden></div>
+
+  <!-- Connection problems: the browser is offline, the server isn't answering, or the
+       server can't reach its database. app.js fills in the words for each case. -->
+  <dialog id="network-dialog" class="network-dialog" aria-labelledby="network-title" aria-describedby="network-text">
+    <img class="network-art" src="/static/no-network.svg" alt="" width="96" height="96" />
+    <h2 id="network-title" class="network-title">No internet connection</h2>
+    <p id="network-text" class="network-text"></p>
+    <p id="network-status" class="network-status" role="status" aria-live="polite"></p>
+    <div class="network-actions">
+      <button id="network-close-btn" class="btn btn-ghost" type="button">Close</button>
+      <button id="network-retry-btn" class="btn btn-primary" type="button" autofocus>Try again</button>
+    </div>
+    <details id="network-details" class="network-details" hidden>
+      <summary>Technical details</summary>
+      <code id="network-technical"></code>
+    </details>
+  </dialog>
+
+  <!-- GSAP drives the studio's motion; app.js works without it (and skips motion for reduced-motion users) -->
+  <script src="/static/vendor/gsap/gsap.min.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
