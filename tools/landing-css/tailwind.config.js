@@ -1,5 +1,5 @@
 // Tailwind v3 config for the landing page. Every colour, font and radius reads from
-// tokens.css, the same custom properties the studio's styles.css uses.
+// the custom properties in frontend/tokens.css.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["../../frontend/landing.html", "../../frontend/landing-motion.js"],

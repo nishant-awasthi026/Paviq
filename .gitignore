@@ -21,5 +21,24 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Node tooling (tools/landing-css builds frontend/landing.css)
+# Node tooling (tools/landing-css builds frontend/landing.css; studio/ builds frontend/studio/)
 node_modules/
+dist/
+*.log
+
+# Local AI-assistant and design-tool files: not part of the app
+.claude/
+.agents/
+.impeccable/
+.gemini/
+DESIGN.md
+PRODUCT.md
+
+# Video recordings and reference footage: large, and raw recordings hold private data.
+# The README's video is docs/readme/demo.mp4, which is kept.
+VIDEO/
+refrences for video editing/
+
+# Local test material, not used by the test suite
+backend/tests/*.pdf
+backend/tests/*.html

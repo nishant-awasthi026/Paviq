@@ -35,7 +35,7 @@ import {
 
 const SPACING = 5;                       // between stations, in scene units
 const STATION_X = [-2, -1, 0, 1, 2].map((i) => i * SPACING);
-const LABELS = ["Knowledge Base", "Configuration", "Playground", "Embed", "Metrics"];
+const LABELS = ["Knowledge base", "Configuration", "Playground", "Embed", "Metrics"];
 const VIEW_DIR = new Vector3(-0.2, 0.46, 1).normalize(); // a three-quarter view from above
 const FOV = 35;
 

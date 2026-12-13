@@ -1,6 +1,6 @@
 /* ==========================================================================
    Paviq design tokens
-   Shared by landing.html (through its compiled Tailwind stylesheet) and styles.css (studio).
+   Used by landing.html, through its compiled Tailwind stylesheet.
 
    Structure follows a dark product-UI system: a near-black canvas, a four-step
    surface ladder, hairline borders instead of shadows, and ONE scarce accent.
@@ -179,8 +179,8 @@ code, pre, kbd, samp, .mono { font-variant-ligatures: none; }
 
 /* Reduced motion: every state change stays visible and nothing travels. Colour and
    opacity still ease, briefly. Each surface swaps its own movement for a fade or a
-   pulse: styles.css (studio), tools/landing-css/src.css (landing), widget.js, and the
-   GSAP code in app.js and landing-motion.js. */
+   pulse: tools/landing-css/src.css (landing), widget.js, and the GSAP code in
+   landing-motion.js. */
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-fast: 80ms; --dur: 120ms; --dur-slow: 160ms; }
 }

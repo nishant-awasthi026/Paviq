@@ -39,7 +39,7 @@
     }
   </script>
   <style>
-    .js-motion [aria-labelledby="hero-title"] .wrap > * { opacity: 0; }
+    .js-motion .hero-copy > *, .js-motion .hero-stage { opacity: 0; }
     .faq-item.is-closing[open] summary::before { content: "+"; content: "+" / ""; }
   </style>
   <script src="/static/vendor/gsap/gsap.min.js" defer></script>
@@ -63,6 +63,11 @@
       <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></symbol>
       <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
       <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0zM12 9.5v4M12 17h.01"/></symbol>
     </defs>
   </svg>
 
@@ -82,6 +87,7 @@
       <ul class="side-links">
         <li><a href="#product">Product</a></li>
         <li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#security">Security</a></li>
         <li><a href="#rag-studio">RAG Studio</a></li>
         <li><a href="#use-cases">Use cases</a></li>
         <li><a href="#pricing">Pricing</a></li>
@@ -100,6 +106,7 @@
         <ul class="menu-links">
           <li><a href="#product">Product</a></li>
           <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#security">Security</a></li>
           <li><a href="#rag-studio">RAG Studio</a></li>
           <li><a href="#use-cases">Use cases</a></li>
           <li><a href="#pricing">Pricing</a></li>
@@ -115,102 +122,98 @@
   <main id="main">
 
     <!-- ================================================================
-         2. HERO
+         2. HERO: the promise, then a policy passage turning into a cited answer
     ================================================================= -->
-    <section class="pt-16 md:pt-24 pb-16 md:pb-24" aria-labelledby="hero-title">
-      <div class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-copy">
+        <!-- H1 names the category and the promise (founder, 2026-12-08). "Minutes" waits on a timed run. -->
+        <h1 id="hero-title" class="display-hero" data-words>A chatbot for your website that answers only from your docs.</h1>
+        <div class="hero-foot">
+          <p class="lead">Upload your documents, test the answers, then paste one script tag.</p>
+          <div class="hero-ctas">
+            <a href="/app#signup" class="btn btn-primary btn-lg">Start free <svg><use href="#i-arrow-right"/></svg></a>
+            <button id="btn-scroll-demo" type="button" class="btn btn-secondary btn-lg">See it answer</button>
+            <!-- For site builders working in Claude Code, Cursor or Codex: a prompt that explains Paviq and the install -->
+            <button id="ai-prompt-btn" type="button" class="btn btn-ghost btn-lg" title="Paste it into Claude Code, Cursor or Codex: it explains Paviq and how to install the widget">
+              <svg id="ai-prompt-icon"><use href="#i-copy"/></svg>
+              <span id="ai-prompt-label" aria-live="polite">Copy prompt for AI coding tools</span>
+            </button>
+          </div>
+        </div>
+        <p class="hint">PDF, Word, Excel, PowerPoint, Markdown and text files · Try the demo below without signing up</p>
         <a href="#rag-studio" class="news-link">
           <span class="news-tag">New</span>
-          Agentic Chunking &amp; Gemma-2
+          Agentic chunking and Gemma-2 embeddings
           <svg><use href="#i-arrow-right"/></svg>
         </a>
+      </div>
 
-        <!--
-          H1 names the category (a chatbot for your website) and the promise (answers only
-          from your docs), so a first-time reader knows what Paviq is. The subhead carries
-          control and the path to live. Was "Your docs. Your rules. Live in minutes.": it
-          never said chatbot, and "minutes" waits on a timed run (.agents/ui-copy-bank.md).
-        -->
-        <h1 id="hero-title" class="display-xl mt-6 max-w-[26ch]"><span class="sm:block">A chatbot for your website</span> that answers only from your docs.</h1>
-        <p class="lead mt-6">Upload your documents, keep the smart defaults or tune every setting, and add it to your site with one script tag.</p>
-
-        <div class="mt-8 flex flex-col sm:flex-row gap-3">
-          <a href="/app#signup" class="btn btn-primary btn-lg">Start free <svg><use href="#i-arrow-right"/></svg></a>
-          <button id="btn-scroll-demo" type="button" class="btn btn-secondary btn-lg">See it answer</button>
-        </div>
-        <p class="hint mt-4">PDF, Word, Excel, PowerPoint, Markdown and text files · Try the demo below without signing up</p>
-
-        <!-- Product visual: studio playground + example setup checklist, built in HTML/CSS -->
-        <div class="frame product mt-12 md:mt-14" role="img" aria-label="Paviq Studio showing a grounded answer with cited sources, next to an example setup that goes from uploading two documents to a live chatbot on acme.com.">
-          <div class="frame-bar">
-            <span class="mono text-ink-subtle truncate">Paviq Studio · Playground</span>
-            <span class="badge"><span class="dot" style="background: var(--color-success)"></span>Example</span>
-          </div>
-          <div class="grid md:grid-cols-[1fr_300px] lg:grid-cols-[190px_1fr_300px]" aria-hidden="true">
-            <!-- mini sidebar -->
-            <div class="hidden lg:flex flex-col gap-1 border-r border-hairline p-3 text-[13px]">
-              <div class="flex items-center gap-2 px-2 py-2 mb-2">
-                <img src="/static/logo-mark.png" alt="" class="w-5 h-5" width="20" height="20" />
-                <span class="font-medium text-ink">Your workspace</span>
+      <div class="wide">
+        <div class="stage product hero-stage" id="hero-stage" role="img" aria-label="Illustration: a highlighted passage in refund-policy.pdf becomes the chatbot's answer on acme.com, with citation 1 pointing back to page 2 of the policy.">
+          <div class="hs" aria-hidden="true">
+            <div class="hs-doc">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-file"/></svg>refund-policy.pdf</span>
+                <span class="mono text-ink-subtle">Page 2</span>
               </div>
-              <span class="px-2 pt-2 pb-1 text-[12px] text-ink-subtle">Build</span>
-              <span class="flex items-center gap-2 rounded-md px-2 py-1.5 text-ink-subtle"><svg class="w-4 h-4"><use href="#i-folder"/></svg>Knowledge Base</span>
-              <span class="flex items-center gap-2 rounded-md px-2 py-1.5 text-ink-subtle"><svg class="w-4 h-4"><use href="#i-sliders"/></svg>Configuration</span>
-              <span class="px-2 pt-3 pb-1 text-[12px] text-ink-subtle">Test</span>
-              <span class="flex items-center gap-2 rounded-md px-2 py-1.5 bg-surface-2 text-ink"><svg class="w-4 h-4" style="color: var(--color-accent)"><use href="#i-chat"/></svg>Playground</span>
-            </div>
-            <!-- conversation -->
-            <div class="p-5 md:p-6 flex flex-col gap-4 min-w-0">
-              <div class="msg msg-user">Can I get a refund after 45 days?</div>
-              <div class="msg msg-bot max-w-full md:max-w-[92%]">
-                <p class="text-ink">Refunds are available within 30 days of purchase. After that, we can offer store credit instead.<span class="cite">1</span> Annual plans can be cancelled at any time and are refunded pro rata.<span class="cite">2</span></p>
-              </div>
-              <div class="flex flex-col gap-2">
-                <span class="text-[12px] text-ink-subtle">Sources</span>
-                <div class="flex items-center justify-between gap-3 well px-3 py-2 text-[13px]">
-                  <span class="flex items-center gap-2 min-w-0"><span class="cite">1</span><span class="truncate text-ink-muted">refund-policy.pdf · page 2</span></span>
-                  <span class="mono text-ink-subtle">0.82</span>
-                </div>
-                <div class="flex items-center justify-between gap-3 well px-3 py-2 text-[13px]">
-                  <span class="flex items-center gap-2 min-w-0"><span class="cite">2</span><span class="truncate text-ink-muted">billing-faq.md</span></span>
-                  <span class="mono text-ink-subtle">0.77</span>
-                </div>
+              <div class="hs-paper">
+                <p class="hs-h">4. Refunds and store credit</p>
+                <span class="ln" style="--w: 96%"></span>
+                <span class="ln" style="--w: 84%"></span>
+                <p class="hs-pass"><mark class="hs-mark" id="hs-mark">Refunds are available within 30 days of purchase. After that, we can offer store credit instead.</mark><span class="hs-tag">1</span></p>
+                <span class="ln" style="--w: 91%"></span>
+                <span class="ln" style="--w: 62%"></span>
+                <p class="hs-h">5. Annual plans</p>
+                <span class="ln" style="--w: 94%"></span>
+                <span class="ln" style="--w: 88%"></span>
+                <span class="ln" style="--w: 40%"></span>
               </div>
             </div>
-            <!-- example setup: from sign-up to live -->
-            <div class="border-t md:border-t-0 md:border-l border-hairline p-5 md:p-6 flex flex-col gap-4">
-              <div>
-                <div class="text-[13px] font-medium text-ink">Setup · acme.com</div>
-                <div class="text-[12px] text-ink-subtle mt-0.5">From sign-up to live</div>
+
+            <svg class="hs-wire" id="hs-wire"><path d="" /><circle r="4" /></svg>
+
+            <div class="hs-site">
+              <div class="br-bar">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span class="br-url"><svg><use href="#i-lock"/></svg>acme.com/help</span>
               </div>
-              <ol class="flex flex-col gap-3.5 text-[13px]">
-                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Upload documents</div><div class="mono text-[12px] text-ink-subtle truncate">refund-policy.pdf, billing-faq.md</div></div></li>
-                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Configuration</div><div class="mono text-[12px] text-ink-subtle">Smart defaults</div></div></li>
-                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Try it in the Playground</div><div class="mono text-[12px] text-ink-subtle">Sources shown</div></div></li>
-                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Allow your website</div><div class="mono text-[12px] text-ink-subtle">acme.com</div></div></li>
-                <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg><div class="min-w-0"><div class="text-ink-muted">Paste one script tag</div><div class="mono text-[12px] text-ink-subtle">&lt;script src="…/widget.js"&gt;</div></div></li>
-              </ol>
-              <p class="mt-auto pt-3 border-t border-hairline flex items-center justify-between gap-3 text-[12px] text-ink-subtle">
-                <span>Example setup</span>
-                <span class="badge"><span class="dot" style="background: var(--color-success)"></span>Live</span>
-              </p>
+              <div class="hs-site-body">
+                <div class="skel" style="--w: 46%; --h: 14px"></div>
+                <div class="skel" style="--w: 78%"></div>
+                <div class="skel" style="--w: 64%"></div>
+                <div class="hs-widget">
+                  <div class="hs-w-head">
+                    <img src="/static/logo-mark.png" alt="" width="24" height="24" loading="lazy" />
+                    <span><b>Acme Assistant</b><small>Answers from Acme's documents</small></span>
+                  </div>
+                  <div class="hs-w-body">
+                    <div class="msg msg-user hs-q">Can I get a refund after 45 days?</div>
+                    <div class="msg msg-bot hs-a" id="hs-answer">Refunds are available within 30 days of purchase. After that, we can offer store credit instead.<span class="cite" id="hs-cite">1</span></div>
+                    <span class="src hs-src"><span class="cite">1</span><span class="truncate">refund-policy.pdf · page 2</span></span>
+                  </div>
+                </div>
+                <span class="launcher"><svg><use href="#i-x"/></svg></span>
+              </div>
             </div>
           </div>
+          <span class="stage-tag" aria-hidden="true">Illustration</span>
         </div>
       </div>
     </section>
 
     <!-- ================================================================
-         3. EMBEDS IN (supported targets only)
+         3. STACKS: every platform the studio writes a snippet for
     ================================================================= -->
-    <section class="section border-t border-hairline" aria-label="Supported platforms">
-      <div class="wrap sec">
-        <p class="sec-label">Embeds in</p>
-        <ul class="platforms">
-          <li>HTML</li>
-          <li>WordPress</li>
-          <li>Node.js</li>
-          <li>Next.js</li>
+    <section class="stacks" aria-labelledby="stacks-title">
+      <h2 id="stacks-title" class="stacks-title">One script tag, for</h2>
+      <div class="marquee" data-dir="1">
+        <ul class="marquee-row">
+          <li>HTML</li><li>WordPress</li><li>Shopify</li><li>Wix</li><li>Squarespace</li><li>Webflow</li><li>Google Tag Manager</li>
+        </ul>
+      </div>
+      <div class="marquee" data-dir="-1">
+        <ul class="marquee-row">
+          <li>React</li><li>Next.js</li><li>Vue</li><li>Angular</li><li>Svelte</li><li>Nuxt</li>
         </ul>
       </div>
     </section>
@@ -218,222 +221,278 @@
     <!-- ================================================================
          4. PROBLEM -> PROMISE
     ================================================================= -->
-    <section id="product" class="section border-t border-hairline" aria-labelledby="product-title">
-      <div class="wrap sec">
-        <p class="sec-label">Why grounded answers</p>
-        <div class="max-w-[720px]">
-          <h2 id="product-title" class="display-lg">Generic chatbots guess. Paviq answers from your sources.</h2>
-          <p class="lead mt-5">A general-purpose model will happily fill gaps with something plausible. Paviq retrieves the passages that answer the question, replies from those, and shows where each claim came from.</p>
-        </div>
+    <section id="product" class="section statement" aria-labelledby="product-title">
+      <div class="wrap">
+        <h2 id="product-title" class="display-xxl" data-fill>Generic chatbots guess. Paviq answers from your sources.</h2>
 
-        <div class="grid md:grid-cols-2 gap-4 mt-10">
-          <figure class="frame product p-6 flex flex-col gap-4">
-            <figcaption class="flex items-center justify-between gap-3">
-              <span class="text-[14px] font-medium text-ink-muted">A general chatbot</span>
+        <div class="compare">
+          <div class="compare-q"><span class="msg msg-user">Can I get a refund after 45 days?</span></div>
+          <figure class="frame product compare-card compare-bad">
+            <figcaption>
+              <span>A general chatbot</span>
               <span class="badge"><span class="dot" style="background: var(--color-danger)"></span>Not in your policy</span>
             </figcaption>
-            <div class="msg msg-user">Can I get a refund after 45 days?</div>
-            <div class="msg msg-bot">Yes! Most purchases can be refunded within 60 days, no questions asked.</div>
-            <p class="mt-auto text-[13px] text-ink-subtle">Confident, friendly, and wrong. Nothing tells you where "60 days" came from.</p>
+            <div class="msg msg-bot">Yes! Most purchases can be refunded within <span class="strike">60 days</span>, no questions asked.</div>
+            <p class="compare-note">Confident, friendly, and wrong.</p>
           </figure>
-          <figure class="frame frame-featured product p-6 flex flex-col gap-4">
-            <figcaption class="flex items-center justify-between gap-3">
-              <span class="text-[14px] font-medium text-ink">Paviq</span>
+          <figure class="frame frame-featured product compare-card compare-good">
+            <figcaption>
+              <span class="text-ink">Paviq</span>
               <span class="badge"><span class="dot" style="background: var(--color-success)"></span>From refund-policy.pdf</span>
             </figcaption>
-            <div class="msg msg-user">Can I get a refund after 45 days?</div>
             <div class="msg msg-bot"><span class="text-ink">Refunds are available within 30 days of purchase. After that, we can offer store credit instead.</span><span class="cite">1</span></div>
-            <p class="mt-auto text-[13px] text-ink-subtle">Answers from your policy and links the source. When your documents don't cover a question, it says so instead of guessing.</p>
+            <p class="compare-note">When your documents don't cover a question, it says so.</p>
           </figure>
         </div>
-        <p class="mt-4 text-[12px] text-ink-subtle">Illustrative example.</p>
+        <p class="fineprint">Illustrative example.</p>
       </div>
     </section>
 
     <!-- ================================================================
-         5. HOW IT WORKS
+         5. HOW IT WORKS: three scenes. Wide screens pin the section and slide
+            them past sideways (landing-motion.js); otherwise they stack.
     ================================================================= -->
-    <section id="how-it-works" class="section border-t border-hairline" aria-labelledby="how-title">
-      <div class="wrap sec">
-        <p class="sec-label">How it works</p>
-        <h2 id="how-title" class="display-md max-w-[28ch]">Upload, tune, test, embed.<br class="hidden sm:inline" /> That's the whole setup.</h2>
-
-        <ol class="steps mt-8">
-          <li class="step">
-            <span class="mono text-ink-subtle">01</span>
-            <h3 class="card-title mt-4">Upload</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Add PDFs, Word, Excel, PowerPoint, Markdown or plain text, or paste text directly. Organise it in folders and tags.</p>
-            <div class="mt-6 flex flex-wrap gap-2" aria-hidden="true">
-              <span class="chip"><svg class="w-3.5 h-3.5"><use href="#i-file"/></svg>handbook.pdf</span>
-              <span class="chip"><svg class="w-3.5 h-3.5"><use href="#i-file"/></svg>faq.md</span>
-            </div>
-          </li>
-          <li class="step">
-            <span class="mono text-ink-subtle">02</span>
-            <h3 class="card-title mt-4">Tune, or don't</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Smart defaults work out of the box. For more control, choose a chunking strategy and embedding model, set top-k and top-p, and shape the system prompt in RAG Studio.</p>
-            <div class="mt-6 well px-3 py-2 flex items-center justify-between text-[12px]" aria-hidden="true">
-              <span class="text-ink-subtle">Default chunking</span><span class="mono text-ink">recursive</span>
-            </div>
-          </li>
-          <li class="step">
-            <span class="mono text-ink-subtle">03</span>
-            <h3 class="card-title mt-4">Test</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Ask your own questions in the Playground and see the passages behind every answer before anything goes live.</p>
-            <div class="mt-6 well px-3 py-2 flex items-center justify-between gap-3 text-[12px]" aria-hidden="true">
-              <span class="flex items-center gap-2 min-w-0"><span class="cite">1</span><span class="truncate text-ink-muted">refund-policy.pdf</span></span>
-              <span class="mono text-ink-subtle">0.82</span>
-            </div>
-          </li>
-          <li class="step">
-            <span class="mono text-ink-subtle">04</span>
-            <h3 class="card-title mt-4">Embed</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-subtle">Paste one script tag into your site. Add documents or change settings later and your site picks them up, with no new code.</p>
-            <div class="mt-6 well px-3 py-2 mono text-[12px] text-ink-muted truncate" aria-hidden="true">&lt;script src="…/widget.js"&gt;</div>
-          </li>
-        </ol>
+    <section id="how-it-works" class="how" aria-labelledby="how-title">
+      <div class="wrap how-head">
+        <h2 id="how-title" class="display-xl" data-words>Three steps from a PDF to a chatbot on your site.</h2>
       </div>
-    </section>
 
-    <!-- ================================================================
-         6. FEATURE GRID (two tile sizes only)
-    ================================================================= -->
-    <section id="features" class="section border-t border-hairline" aria-labelledby="features-title">
-      <div class="wrap sec">
-        <p class="sec-label">Product</p>
-        <div class="max-w-[720px]">
-          <h2 id="features-title" class="display-lg">Fast to set up. Flexible when you need it.</h2>
-        </div>
-
-        <div class="cells md:grid-cols-2 mt-10">
-          <!-- Metrics (wide) -->
-          <article id="metrics" class="cell md:col-span-2">
-            <h3 class="card-title">Metrics and knowledge gaps</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle max-w-[34em]">See how many chats your assistant handles, when visitors ask and which pages they ask from. Knowledge gaps lists the topics it couldn't answer, so you know which document to add next.</p>
-            <div class="mt-auto pt-6 flex flex-col gap-2" aria-hidden="true">
-              <span class="text-[12px] text-ink-subtle">Knowledge gaps</span>
-              <div class="well px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
-                <span class="truncate text-ink-muted">Discounts for nonprofits</span>
-                <span class="chip shrink-0">Add documents</span>
+      <div class="how-pin">
+        <div class="how-track">
+          <!-- Step 1 -->
+          <article class="how-panel" aria-labelledby="step-1-title">
+            <div class="how-copy">
+              <span class="how-num" aria-hidden="true">1</span>
+              <div>
+                <h3 id="step-1-title" class="display-lg"><span class="sr-only">Step 1: </span>Drop in your policy.</h3>
+                <p>PDF, Word, Excel, PowerPoint, Markdown or text. Folders and tags keep it tidy.</p>
               </div>
-              <div class="well px-3 py-2.5 flex items-center justify-between gap-3 text-[13px]">
-                <span class="truncate text-ink-muted">Shipping to Canada</span>
-                <span class="chip shrink-0">Add documents</span>
+            </div>
+            <div class="stage product scene scene-upload" aria-hidden="true">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-folder"/></svg>Knowledge Base</span>
+                <span class="badge">Example</span>
+              </div>
+              <div class="up">
+                <div class="up-drop">
+                  <div class="up-files">
+                    <span class="ftile"><b>PDF</b><small>refund-policy</small></span>
+                    <span class="ftile"><b>DOCX</b><small>leave-policy</small></span>
+                    <span class="ftile"><b>XLSX</b><small>price-list</small></span>
+                    <span class="ftile"><b>PPTX</b><small>onboarding</small></span>
+                    <span class="ftile"><b>MD</b><small>shipping-faq</small></span>
+                    <span class="ftile"><b>TXT</b><small>contact</small></span>
+                  </div>
+                  <span class="up-hint"><svg><use href="#i-upload"/></svg>Drop files or paste text</span>
+                </div>
+                <div class="up-side">
+                  <div class="up-head">
+                    <span>4 documents · 2 folders</span>
+                    <span class="ghost-btn"><svg><use href="#i-refresh"/></svg>Reindex all</span>
+                  </div>
+                  <ul class="up-tree">
+                    <li class="up-folder"><svg><use href="#i-folder"/></svg>policies</li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">refund-policy.pdf</span><span class="pill ok">Indexed</span></li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">leave-policy.docx</span><span class="pill ok">Indexed</span></li>
+                    <li class="up-folder"><svg><use href="#i-folder"/></svg>help</li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">shipping-faq.md</span><span class="pill ok">Indexed</span></li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">price-list.xlsx</span><span class="pill ok">Indexed</span></li>
+                  </ul>
+                  <div class="up-progress">
+                    <span>Indexed with smart defaults</span>
+                    <i class="bar"><b></b></i>
+                  </div>
+                </div>
               </div>
             </div>
           </article>
 
-          <!-- Knowledge Base -->
-          <article class="cell">
-            <h3 class="card-title">Knowledge Base</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Nested folders, tags and bulk upload. Re-index everything in one click when you change settings.</p>
-            <ul class="mt-auto pt-6 flex flex-col gap-1.5 text-[13px]" aria-hidden="true">
-              <li class="flex items-center gap-2 text-ink-muted"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-folder"/></svg>policies</li>
-              <li class="flex items-center gap-2 text-ink-muted pl-5"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-file"/></svg>refund-policy.pdf</li>
-              <li class="flex items-center gap-2 text-ink-muted pl-5"><svg class="w-4 h-4 text-ink-subtle"><use href="#i-file"/></svg>leave-policy.docx</li>
-            </ul>
-          </article>
-
-          <!-- RAG Studio -->
-          <article class="cell">
-            <h3 class="card-title">RAG Studio</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Five chunking strategies and seven embedding models, from lightweight <span class="whitespace-nowrap">all-MiniLM</span> to multilingual <span class="whitespace-nowrap">Gemma-2</span>. <span class="whitespace-nowrap">Top-k</span>, <span class="whitespace-nowrap">top-p</span> and a relevance threshold.</p>
-            <div class="mt-auto pt-6 flex flex-wrap gap-1.5" aria-hidden="true">
-              <span class="chip">Fixed</span><span class="chip">Recursive</span><span class="chip">Semantic</span><span class="chip">Late</span>
-              <span class="chip" style="border-color: var(--color-hairline-tertiary); color: var(--color-ink);">Agentic</span>
+          <!-- Step 2 -->
+          <article class="how-panel" aria-labelledby="step-2-title">
+            <div class="how-copy">
+              <span class="how-num" aria-hidden="true">2</span>
+              <div>
+                <h3 id="step-2-title" class="display-lg"><span class="sr-only">Step 2: </span>Ask it anything. Check the source.</h3>
+                <p>Try real questions in the Playground. Tune the settings, or don't.</p>
+              </div>
+            </div>
+            <div class="stage product scene scene-test" aria-hidden="true">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-chat"/></svg>Playground</span>
+                <span class="badge">Example</span>
+              </div>
+              <div class="pg">
+                <div class="pg-chat">
+                  <div class="msg msg-user">How long do refunds take to arrive?</div>
+                  <div class="msg msg-bot">Refunds go back to your original payment method within 5 to 7 business days.<span class="cite">1</span></div>
+                  <span class="src"><span class="cite">1</span><span class="truncate">refund-policy.pdf · page 2</span><span class="mono src-score">0.82</span></span>
+                  <div class="msg msg-user">Do you ship to Canada?</div>
+                  <div class="msg msg-bot msg-gap">I don't have that information in my documents.<span class="pill warn">Knowledge gap</span></div>
+                  <div class="pg-input"><span>Ask a question…</span><span class="pg-send"><svg><use href="#i-arrow-up"/></svg></span></div>
+                </div>
+                <div class="pg-tune">
+                  <span class="pg-tune-title"><svg><use href="#i-sliders"/></svg>Configuration</span>
+                  <div class="knob"><span>Chunking</span><span class="sel">recursive</span></div>
+                  <div class="knob"><span>Embeddings</span><span class="sel">MiniLM-L6</span></div>
+                  <div class="knob knob-slide" style="--p: 50">
+                    <span>Top-k <b class="knob-val" data-from="3" data-to="5">5</b></span>
+                    <i class="track"><b></b></i>
+                  </div>
+                  <div class="knob knob-slide" style="--p: 30">
+                    <span>Temperature <b class="knob-val" data-from="0.7" data-to="0.3" data-dec="1">0.3</b></span>
+                    <i class="track"><b></b></i>
+                  </div>
+                  <span class="faux-btn">Save</span>
+                </div>
+              </div>
             </div>
           </article>
 
-          <!-- Prompts -->
-          <article class="cell">
-            <h3 class="card-title">Prompts</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Auto-generate a system prompt from your knowledge base, or set the assistant's name, role, tone and instructions yourself.</p>
-            <div class="mt-auto pt-6 well px-3 py-2 flex items-center justify-between text-[12px]" aria-hidden="true">
-              <span class="text-ink-subtle">Mode</span><span class="mono text-ink">auto · grounded</span>
+          <!-- Step 3 -->
+          <article class="how-panel" aria-labelledby="step-3-title">
+            <div class="how-copy">
+              <span class="how-num" aria-hidden="true">3</span>
+              <div>
+                <h3 id="step-3-title" class="display-lg"><span class="sr-only">Step 3: </span>Pick your stack. Allow your site.</h3>
+                <p>Copy the script tag for your platform and add your website to the allowed list.</p>
+              </div>
+            </div>
+            <div class="stage product scene scene-embed" aria-hidden="true">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-code"/></svg>Embed</span>
+                <span class="badge">Example</span>
+              </div>
+              <div class="em">
+                <div class="em-stacks">
+                  <span class="em-chip is-on" data-snip="html">HTML</span>
+                  <span class="em-chip" data-snip="wp">WordPress</span>
+                  <span class="em-chip">Shopify</span>
+                  <span class="em-chip">React</span>
+                  <span class="em-chip" data-snip="next">Next.js</span>
+                  <span class="em-chip">Vue</span>
+                  <span class="em-chip">Nuxt</span>
+                  <span class="em-chip">Webflow</span>
+                </div>
+                <div class="em-code">
+                  <pre class="em-snip is-on" data-snip="html"><span class="tok-c">&lt;!-- before &lt;/body&gt; --&gt;</span>
+&lt;script src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  defer&gt;&lt;/script&gt;</pre>
+                  <pre class="em-snip" data-snip="wp"><span class="tok-c">&lt;!-- footer.php, before &lt;/body&gt; --&gt;</span>
+&lt;script src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  defer&gt;&lt;/script&gt;</pre>
+                  <pre class="em-snip" data-snip="next"><span class="tok-c">// app/layout.tsx</span>
+&lt;Script src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  strategy=<span class="tok-s">"afterInteractive"</span> /&gt;</pre>
+                  <span class="em-copy"><svg><use href="#i-copy"/></svg>Copy</span>
+                </div>
+                <div class="em-allow">
+                  <span class="em-label">Allowed websites</span>
+                  <div class="em-field">
+                    <span class="em-input"><span class="em-typed"></span><span class="em-ph">Add a website</span></span>
+                    <span class="em-add">Add website</span>
+                  </div>
+                  <div class="em-site"><svg><use href="#i-globe"/></svg><span>acme.com</span><span class="pill ok"><svg><use href="#i-check"/></svg>Allowed</span></div>
+                  <span class="em-label">Answers from</span>
+                  <div class="em-scope">
+                    <span class="chip"><svg><use href="#i-folder"/></svg>policies</span>
+                    <span class="chip"><svg><use href="#i-folder"/></svg>help</span>
+                  </div>
+                </div>
+                <div class="em-status">
+                  <span><small>Status</small><b class="em-live"><span class="dot" style="background: var(--color-success)"></span>Live</b></span>
+                  <span><small>Allowed websites</small><b>1</b></span>
+                  <span><small>Last loaded on</small><b class="mono">acme.com</b></span>
+                  <span><small>Widget key</small><b class="mono">pvq_live_••••</b></span>
+                </div>
+              </div>
             </div>
           </article>
+        </div>
 
-          <!-- Widget -->
-          <article class="cell">
-            <h3 class="card-title">Widget</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">A chat bubble in the corner of any page. Set its title, colour, greeting, theme and suggested questions, and choose which websites may load it.</p>
-            <div class="mt-auto pt-6 flex justify-end" aria-hidden="true">
-              <span class="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-surface-2 py-1 pl-1 pr-3 text-[12px] text-ink">
-                <span class="bubble-icon" style="width: 24px; height: 24px;"><svg class="w-3.5 h-3.5"><use href="#i-chat"/></svg></span>Ask a question
-              </span>
-            </div>
-          </article>
+        <div class="how-rail" aria-hidden="true">
+          <span>Upload</span><span>Test</span><span>Embed</span>
+          <i class="how-rail-fill"></i>
         </div>
       </div>
     </section>
 
     <!-- ================================================================
-         7. RAG STUDIO SPOTLIGHT (defaults vs. your own settings)
+         6. THE LOCK: allowed websites
     ================================================================= -->
-    <section id="rag-studio" class="section border-t border-hairline" aria-labelledby="rag-studio-title">
-      <div class="wrap sec">
-        <p class="sec-label">RAG Studio</p>
-        <div class="max-w-[720px]">
-          <h2 id="rag-studio-title" class="display-lg">Smart defaults. Full control when you want it.</h2>
-          <p class="lead mt-5">Paviq works as soon as your documents are in. When you want more, every step between a question and its answer is a setting you can change and try in the Playground before visitors see it.</p>
+    <section id="security" class="section lock" aria-labelledby="lock-title">
+      <div class="lock-pin">
+        <div class="wrap lock-head">
+          <h2 id="lock-title" class="display-xl" data-words>Copied your script tag? It&nbsp;won't work on their site.</h2>
+          <p class="lead mt-6">Your widget loads only on websites you add. Requests from anywhere else are refused, even if someone copies your snippet.</p>
         </div>
-        <div class="grid xl:grid-cols-[1fr_1.1fr] gap-10 items-start mt-10">
-          <div>
-            <dl class="flex flex-col divide-y divide-[color:var(--color-hairline)] border-y border-hairline">
-              <div class="py-4"><dt class="font-medium">Chunking</dt><dd class="mt-1 text-[14px] text-ink-subtle">How documents are split into passages: fixed size, recursive, semantic, late, or agentic, where the language model decides.</dd></div>
-              <div class="py-4"><dt class="font-medium">Embeddings</dt><dd class="mt-1 text-[14px] text-ink-subtle">The model that matches questions to passages. Seven to choose from, including multilingual Gemma-2.</dd></div>
-              <div class="py-4"><dt class="font-medium">Retrieval</dt><dd class="mt-1 text-[14px] text-ink-subtle">How many passages each answer draws on: top-k, top-p or both, with an optional relevance threshold.</dd></div>
-              <div class="py-4"><dt class="font-medium">Answer model</dt><dd class="mt-1 text-[14px] text-ink-subtle">The language model that writes each answer, with its temperature and maximum length.</dd></div>
-              <div class="py-4"><dt class="font-medium">Prompt</dt><dd class="mt-1 text-[14px] text-ink-subtle">Written automatically from your documents, or set the assistant's name, role, tone and instructions yourself.</dd></div>
-            </dl>
+
+        <div class="wide lock-body">
+          <div class="lock-stage" role="img" aria-label="Illustration: the same script tag runs the chatbot on acme.com, which is on the allowed list. Pasted into someone-else.example, the widget doesn't load, and the browser console says the site isn't on the allowed list.">
+            <div class="browser product b-ok" aria-hidden="true">
+              <div class="br-bar">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span class="br-url"><svg><use href="#i-lock"/></svg>acme.com</span>
+                <span class="pill ok"><svg><use href="#i-check"/></svg>Allowed</span>
+              </div>
+              <div class="br-body">
+                <div class="skel" style="--w: 52%; --h: 14px"></div>
+                <div class="skel" style="--w: 86%"></div>
+                <div class="skel" style="--w: 70%"></div>
+                <div class="mini-widget">
+                  <span class="msg msg-user">Do you ship abroad?</span>
+                  <span class="msg msg-bot">We ship to the UK and the EU.<span class="cite">1</span></span>
+                </div>
+                <span class="launcher"><svg><use href="#i-x"/></svg></span>
+              </div>
+              <div class="br-src"><span>Page source</span><code class="src-tag">&lt;script src="…/widget.js" data-paviq-id="pvq_live_9942a"&gt;</code></div>
+            </div>
+
+            <div class="lock-arrow" aria-hidden="true">
+              <svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M2 30 C 40 2, 80 2, 112 26" /><path class="head" d="M104 26 L112 26 L110 18" /></svg>
+              <span>Copied</span>
+            </div>
+
+            <div class="browser product b-no" aria-hidden="true">
+              <div class="br-bar">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span class="br-url"><svg><use href="#i-globe"/></svg>someone-else.example</span>
+                <span class="pill bad"><svg><use href="#i-lock"/></svg>Refused</span>
+              </div>
+              <div class="br-body">
+                <div class="skel" style="--w: 40%; --h: 14px"></div>
+                <div class="skel" style="--w: 80%"></div>
+                <div class="skel" style="--w: 66%"></div>
+                <div class="skel" style="--w: 74%"></div>
+                <span class="launcher launcher-none"><svg><use href="#i-lock"/></svg></span>
+              </div>
+              <div class="br-src"><span>Page source</span><code class="src-tag pasted">&lt;script src="…/widget.js" data-paviq-id="pvq_live_9942a"&gt;</code></div>
+              <div class="br-console">
+                <span class="c-net"><b>403</b><span class="truncate">GET /api/public/v1/widgets/pvq_live_9942a/config</span></span>
+                <span class="c-warn"><svg><use href="#i-alert"/></svg><span>This website (https://someone-else.example) isn't on the allowed list for widget pvq_live_9942a.</span></span>
+              </div>
+            </div>
+
+            <span class="lock-chip" aria-hidden="true">&lt;script … pvq_live_9942a&gt;</span>
           </div>
-
-          <div class="frame product" role="img" aria-label="Example configuration comparing Paviq's default settings with a customised set: semantic chunking, Gemma-2 embeddings, top-p retrieval, a custom prompt and a lower temperature.">
-            <div class="frame-bar">
-              <span class="text-[13px] font-medium text-ink">Configuration</span>
-              <span class="text-[12px] text-ink-subtle">Example</span>
-            </div>
-            <div class="p-5 md:p-6" aria-hidden="true">
-              <div class="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-4 items-center text-[13px]">
-                <span class="text-ink-subtle">Setting</span>
-                <span class="text-ink-subtle text-right">Default</span>
-                <span class="text-ink text-right">Yours</span>
-                <span class="text-ink-muted">Chunking</span><span class="mono text-ink-subtle text-right">recursive</span><span class="mono text-ink text-right">semantic</span>
-                <span class="text-ink-muted">Embeddings</span><span class="mono text-ink-subtle text-right">MiniLM-L6</span><span class="mono text-ink text-right">Gemma-2</span>
-                <span class="text-ink-muted">Retrieval</span><span class="mono text-ink-subtle text-right">top-k 5</span><span class="mono text-ink text-right">top-p 0.8</span>
-                <span class="text-ink-muted">Prompt</span><span class="mono text-ink-subtle text-right">auto</span><span class="mono text-ink text-right">custom</span>
-                <span class="text-ink-muted">Temperature</span><span class="mono text-ink-subtle text-right">0.3</span><span class="mono text-ink text-right">0.1</span>
-              </div>
-              <div class="mt-6 pt-5 border-t border-hairline flex items-center gap-2 text-[13px] text-ink-muted">
-                <svg class="w-4 h-4 shrink-0" style="color: var(--color-success)"><use href="#i-check"/></svg>
-                Saved. Nothing to change on your website.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card mt-10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div class="max-w-[60ch]">
-            <h3 class="card-title">Want a hand with setup?</h3>
-            <p class="mt-2 text-[15px] text-ink-subtle max-w-[34em]">Work with our team to choose the right documents and settings for your content, and go live with confidence.</p>
-          </div>
-          <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq%20setup%20help" class="btn btn-secondary shrink-0">Talk to us <svg><use href="#i-arrow-right"/></svg></a>
+          <p class="fineprint">Illustration.</p>
         </div>
       </div>
     </section>
 
     <!-- ================================================================
-         8. LIVE WIDGET DEMO + ONE SCRIPT TAG
+         7. LIVE WIDGET DEMO + ONE SCRIPT TAG
     ================================================================= -->
-    <section id="demo-section" class="section border-t border-hairline" aria-labelledby="demo-title">
-      <div class="wrap sec">
-        <p class="sec-label">Live demo</p>
-        <div class="max-w-[720px]">
-          <h2 id="demo-title" class="display-lg">See it answer. Ship it with one script tag.</h2>
-          <p class="lead mt-5">This is the widget your visitors get. The demo runs in your browser with sample answers; sign up to try it on your own documents.</p>
+    <section id="demo-section" class="section" aria-labelledby="demo-title">
+      <div class="wrap">
+        <div class="head-row">
+          <h2 id="demo-title" class="display-xl">See it answer.</h2>
+          <p class="lead">This is the widget your visitors get. The demo runs in your browser with sample answers.</p>
         </div>
 
-        <div class="grid gap-4 mt-10 items-start">
+        <div class="demo-grid">
           <!-- Demo: a customer's site with the widget in the corner -->
           <div id="demo" class="frame product">
             <div class="frame-bar">
@@ -504,7 +563,7 @@
             <div class="code-panel" role="tabpanel" id="panel-html" aria-labelledby="tab-html" tabindex="0">
 <pre><code><span class="tok-c">&lt;!-- Paste just before &lt;/body&gt; --&gt;</span>
 &lt;script
-  src=<span class="tok-s">"https://cdn.paviq.ai/v1/widget.js"</span>
+  src=<span class="tok-s">"…/widget.js"</span>
   data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
   defer&gt;&lt;/script&gt;</code></pre>
             </div>
@@ -512,7 +571,7 @@
 <pre><code><span class="tok-c">&lt;!-- Appearance → Theme File Editor → footer.php,
      or any header/footer plugin, before &lt;/body&gt; --&gt;</span>
 &lt;script
-  src=<span class="tok-s">"https://cdn.paviq.ai/v1/widget.js"</span>
+  src=<span class="tok-s">"…/widget.js"</span>
   data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
   defer&gt;&lt;/script&gt;</code></pre>
             </div>
@@ -521,7 +580,7 @@
 app.get(<span class="tok-s">"/"</span>, (req, res) =&gt; {
   res.send(`&lt;!doctype html&gt;&lt;html&gt;&lt;body&gt;
     &lt;!-- your page --&gt;
-    &lt;script src=<span class="tok-s">"https://cdn.paviq.ai/v1/widget.js"</span>
+    &lt;script src=<span class="tok-s">"…/widget.js"</span>
       data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span> defer&gt;&lt;/script&gt;
   &lt;/body&gt;&lt;/html&gt;`);
 });</code></pre>
@@ -536,7 +595,7 @@ export default function RootLayout({ children }) {
       &lt;body&gt;
         {children}
         &lt;Script
-          src=<span class="tok-s">"https://cdn.paviq.ai/v1/widget.js"</span>
+          src=<span class="tok-s">"…/widget.js"</span>
           data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
           strategy=<span class="tok-s">"afterInteractive"</span>
         /&gt;
@@ -546,7 +605,7 @@ export default function RootLayout({ children }) {
 }</code></pre>
             </div>
 
-            <div class="flex items-center justify-between gap-3 px-4 py-3 border-t border-hairline">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-t border-hairline mt-auto">
               <span class="text-[12px] text-ink-subtle">Same script tag on every platform</span>
               <button id="copy-btn" type="button" class="btn btn-secondary">
                 <svg id="copy-icon"><use href="#i-copy"/></svg>
@@ -559,66 +618,174 @@ export default function RootLayout({ children }) {
     </section>
 
     <!-- ================================================================
-         9. USE CASES
+         8. RAG STUDIO: defaults vs. your own settings, flipped in place
     ================================================================= -->
-    <section id="use-cases" class="section border-t border-hairline" aria-labelledby="use-cases-title">
-      <div class="wrap sec">
-        <p class="sec-label">Use cases</p>
-        <div class="max-w-[720px]">
-          <h2 id="use-cases-title" class="display-lg">Built for the questions you answer every day.</h2>
+    <section id="rag-studio" class="section" aria-labelledby="rag-studio-title">
+      <div class="wrap">
+        <h2 id="rag-studio-title" class="display-xl">Smart defaults. Full control when you want it.</h2>
+
+        <div class="stage product tune" id="tune" data-state="defaults">
+          <div class="win-bar">
+            <span class="win-title"><svg><use href="#i-sliders"/></svg>Configuration</span>
+            <div class="seg" role="group" aria-label="Show settings">
+              <button type="button" data-set="defaults" aria-pressed="true">Defaults</button>
+              <button type="button" data-set="yours" aria-pressed="false">Yours</button>
+            </div>
+          </div>
+          <dl class="tune-rows">
+            <div class="tune-row">
+              <dt>Chunking</dt>
+              <dd class="flip"><span class="v-def">recursive</span><span class="v-you">semantic</span></dd>
+              <dd class="tune-opt">Fixed, recursive, semantic, late or agentic</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Embeddings</dt>
+              <dd class="flip"><span class="v-def">all-MiniLM-L6-v2</span><span class="v-you">Gemma-2</span></dd>
+              <dd class="tune-opt">Seven models, English or multilingual</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Retrieval</dt>
+              <dd class="flip"><span class="v-def">top-k 5</span><span class="v-you">top-p 0.8</span></dd>
+              <dd class="tune-opt">Top-k, top-p or both, plus a relevance threshold</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Prompt</dt>
+              <dd class="flip"><span class="v-def">auto</span><span class="v-you">custom</span></dd>
+              <dd class="tune-opt">Written from your documents, or your own name, role and tone</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Temperature</dt>
+              <dd class="flip"><span class="v-def">0.3</span><span class="v-you">0.1</span></dd>
+              <dd class="tune-opt">Any Groq model, with its temperature and length</dd>
+            </div>
+          </dl>
+          <p class="tune-foot"><svg><use href="#i-check"/></svg>Saved. Nothing to change on your website.</p>
         </div>
-        <div class="cells md:grid-cols-3 mt-10">
-          <article class="cell">
-            <h3 class="card-title">Customer support</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Deflect repetitive tickets. Answer order, billing and how-to questions from your help centre and policies, with a link to the source.</p>
-            <ul class="mt-6 flex flex-col gap-2 text-[14px]">
-              <li class="well px-3 py-2 text-ink-muted">"How do I reset my password?"</li>
-              <li class="well px-3 py-2 text-ink-muted">"What's your refund window?"</li>
-            </ul>
-            <p class="mt-auto pt-6 text-[13px] text-ink-subtle"><span class="text-ink-muted">Upload:</span> help-centre articles, policies, product docs</p>
-          </article>
-          <article class="cell">
-            <h3 class="card-title">Internal policy &amp; HR</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Give employees one place to ask about leave, expenses, benefits and IT, answered from your handbook instead of an inbox.</p>
-            <ul class="mt-6 flex flex-col gap-2 text-[14px]">
-              <li class="well px-3 py-2 text-ink-muted">"How much parental leave do I get?"</li>
-              <li class="well px-3 py-2 text-ink-muted">"What's the expense limit for travel?"</li>
-            </ul>
-            <p class="mt-auto pt-6 text-[13px] text-ink-subtle"><span class="text-ink-muted">Upload:</span> employee handbook, expense policy, IT guides</p>
-          </article>
-          <article class="cell">
-            <h3 class="card-title">Education</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-ink-subtle">Answer applicants and students around the clock from your prospectus, student handbook and course pages.</p>
-            <ul class="mt-6 flex flex-col gap-2 text-[14px]">
-              <li class="well px-3 py-2 text-ink-muted">"What are the entry requirements for the MSc?"</li>
-              <li class="well px-3 py-2 text-ink-muted">"When is the add/drop deadline?"</li>
-            </ul>
-            <p class="mt-auto pt-6 text-[13px] text-ink-subtle"><span class="text-ink-muted">Upload:</span> prospectus, student handbook, course FAQs</p>
-          </article>
+
+        <div class="help-line">
+          <p><span class="text-ink">Want a hand with setup?</span> Work with us on the right documents and settings.</p>
+          <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq%20setup%20help" class="btn btn-secondary shrink-0">Talk to us <svg><use href="#i-arrow-right"/></svg></a>
         </div>
       </div>
     </section>
 
     <!-- ================================================================
-         10. PRICING (per-plan document and message limits not published yet)
+         9. USE CASES: one widget, three kinds of question
     ================================================================= -->
-    <section id="pricing" class="section border-t border-hairline" aria-labelledby="pricing-title">
-      <div class="wrap sec">
-        <p class="sec-label">Pricing</p>
-        <div class="max-w-[720px]">
-          <h2 id="pricing-title" class="display-lg">Start small. Scale as your questions grow.</h2>
-          <p class="lead mt-5">Start on the free plan and upgrade when you need more.</p>
+    <section id="use-cases" class="section" aria-labelledby="use-cases-title">
+      <div class="wrap">
+        <h2 id="use-cases-title" class="display-xl">Built for the questions you answer every day.</h2>
+
+        <div class="uc">
+          <div class="uc-tabs" role="tablist" aria-label="Use cases" aria-orientation="vertical">
+            <button type="button" class="uc-tab" role="tab" id="uc-tab-support" aria-controls="uc-support" aria-selected="true" tabindex="0">Customer support</button>
+            <button type="button" class="uc-tab" role="tab" id="uc-tab-hr" aria-controls="uc-hr" aria-selected="false" tabindex="-1">Internal policy &amp; HR</button>
+            <button type="button" class="uc-tab" role="tab" id="uc-tab-edu" aria-controls="uc-edu" aria-selected="false" tabindex="-1">Education</button>
+          </div>
+
+          <div class="uc-panels">
+            <div class="uc-panel stage product" role="tabpanel" id="uc-support" aria-labelledby="uc-tab-support" tabindex="0">
+              <div class="uc-chat">
+                <div class="msg msg-user">What's your refund window?</div>
+                <div class="msg msg-bot">You can ask for a refund within 30 days of purchase. After that, we offer store credit.<span class="cite">1</span></div>
+                <span class="src"><span class="cite">1</span><span class="truncate">help-centre/refunds.md</span></span>
+              </div>
+              <div class="uc-docs">
+                <span class="uc-docs-label">Upload</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Help-centre articles</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Policies</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Product docs</span>
+              </div>
+            </div>
+            <div class="uc-panel stage product" role="tabpanel" id="uc-hr" aria-labelledby="uc-tab-hr" tabindex="0" hidden>
+              <div class="uc-chat">
+                <div class="msg msg-user">How much parental leave do I get?</div>
+                <div class="msg msg-bot">Employees get 16 weeks of paid parental leave after six months of service.<span class="cite">1</span></div>
+                <span class="src"><span class="cite">1</span><span class="truncate">employee-handbook.pdf · page 14</span></span>
+              </div>
+              <div class="uc-docs">
+                <span class="uc-docs-label">Upload</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Employee handbook</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Expense policy</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>IT guides</span>
+              </div>
+            </div>
+            <div class="uc-panel stage product" role="tabpanel" id="uc-edu" aria-labelledby="uc-tab-edu" tabindex="0" hidden>
+              <div class="uc-chat">
+                <div class="msg msg-user">When is the add/drop deadline?</div>
+                <div class="msg msg-bot">You can add or drop a course until the end of week two of the semester.<span class="cite">1</span></div>
+                <span class="src"><span class="cite">1</span><span class="truncate">student-handbook.pdf · page 8</span></span>
+              </div>
+              <div class="uc-docs">
+                <span class="uc-docs-label">Upload</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Prospectus</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Student handbook</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Course FAQs</span>
+              </div>
+            </div>
+            <p class="fineprint">Illustrations.</p>
+          </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         10. METRICS AND KNOWLEDGE GAPS
+    ================================================================= -->
+    <section id="metrics" class="section" aria-labelledby="metrics-title">
+      <div class="wrap">
+        <h2 id="metrics-title" class="display-xl">See what visitors ask, and what your documents miss.</h2>
+
+        <div class="stage product mx" role="img" aria-label="Example Metrics view: a heatmap of chats by day and hour, and a Knowledge gaps list of topics the assistant couldn't answer, each with an Add documents button.">
+          <div class="win-bar">
+            <span class="win-title">Metrics</span>
+            <span class="badge">Example</span>
+          </div>
+          <div class="mx-grid" aria-hidden="true">
+            <div class="mx-heat">
+              <span class="mx-label">Busiest times</span>
+              <div class="heat-wrap">
+                <div class="heat-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                <div class="heat" id="heat"></div>
+                <div class="heat-hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+              </div>
+            </div>
+            <div class="mx-gaps">
+              <span class="mx-label">Knowledge gaps</span>
+              <div class="gap">
+                <span class="gap-text"><b>Shipping to Canada</b><small>"Do you ship to Canada?"</small></span>
+                <span class="chip gap-add"><svg><use href="#i-upload"/></svg>Add documents</span>
+              </div>
+              <div class="gap">
+                <span class="gap-text"><b>Discounts for nonprofits</b><small>"Do you offer nonprofit pricing?"</small></span>
+                <span class="chip gap-add"><svg><use href="#i-upload"/></svg>Add documents</span>
+              </div>
+              <div class="gap">
+                <span class="gap-text"><b>Gift card balance</b><small>"How do I check my gift card?"</small></span>
+                <span class="chip gap-add"><svg><use href="#i-upload"/></svg>Add documents</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         11. PRICING (per-plan document and message limits not published yet)
+    ================================================================= -->
+    <section id="pricing" class="section" aria-labelledby="pricing-title">
+      <div class="wrap">
+        <h2 id="pricing-title" class="display-xl">Start small. Scale as your questions grow.</h2>
         <div class="cells md:grid-cols-3 mt-10">
           <article class="cell">
             <h3 class="headline">Starter</h3>
+            <p class="price">Free</p>
             <p class="mt-2 text-[14px] text-ink-subtle">For one site getting started with grounded answers.</p>
-            <p class="mt-6 flex items-baseline gap-2"><span class="display-md">Free</span></p>
             <a href="/app#signup" class="btn btn-secondary mt-6">Start free</a>
-            <ul class="mt-6 pt-6 border-t border-hairline flex flex-col gap-3 text-[14px] text-ink-muted">
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Knowledge Base and RAG Studio</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Playground with sources for every answer</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>One embedded widget</li>
+            <ul class="plan-list">
+              <li>Knowledge Base and RAG Studio</li>
+              <li>Playground with sources for every answer</li>
+              <li>One embedded widget</li>
             </ul>
           </article>
           <article class="cell cell-featured">
@@ -626,24 +793,24 @@ export default function RootLayout({ children }) {
               <h3 class="headline">Growth</h3>
               <span class="badge">Recommended</span>
             </div>
+            <p class="price">$20<span>/ month</span></p>
             <p class="mt-2 text-[14px] text-ink-subtle">For teams with more documents and more questions.</p>
-            <p class="mt-6 flex items-baseline gap-2"><span class="display-md">$20</span><span class="text-[14px] text-ink-subtle">/ month</span></p>
             <a href="/app#signup" class="btn btn-primary mt-6">Choose Growth</a>
-            <ul class="mt-6 pt-6 border-t border-hairline-strong flex flex-col gap-3 text-[14px] text-ink-muted">
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Everything in Starter</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Higher document and message limits</li>
+            <ul class="plan-list">
+              <li>Everything in Starter</li>
+              <li>Higher document and message limits</li>
             </ul>
           </article>
           <article class="cell">
             <h3 class="headline">Enterprise</h3>
+            <p class="price">Custom</p>
             <p class="mt-2 text-[14px] text-ink-subtle">For organisations with security reviews and high volume.</p>
-            <p class="mt-6 display-md">Custom</p>
             <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq%20Enterprise%20plan" class="btn btn-secondary mt-6">Talk to us</a>
-            <ul class="mt-6 pt-6 border-t border-hairline flex flex-col gap-3 text-[14px] text-ink-muted">
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Everything in Growth</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Price and limits set with you</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Talk to us and we'll send an access code to activate your plan</li>
-              <li class="flex gap-2"><svg class="w-4 h-4 mt-0.5 shrink-0 text-ink-subtle"><use href="#i-check"/></svg>Optional hands-on setup help</li>
+            <ul class="plan-list">
+              <li>Everything in Growth</li>
+              <li>Price and limits set with you</li>
+              <li>Talk to us and we'll send an access code to activate your plan</li>
+              <li>Optional hands-on setup help</li>
             </ul>
           </article>
         </div>
@@ -651,13 +818,12 @@ export default function RootLayout({ children }) {
     </section>
 
     <!-- ================================================================
-         11. FAQ
+         12. FAQ
     ================================================================= -->
-    <section id="faq" class="section border-t border-hairline" aria-labelledby="faq-title">
-      <div class="wrap sec">
-        <p class="sec-label">FAQ</p>
-        <h2 id="faq-title" class="display-md">Questions buyers ask us.</h2>
-        <div class="border-t border-hairline mt-8">
+    <section id="faq" class="section" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <h2 id="faq-title" class="display-xl">Questions buyers ask us.</h2>
+        <div class="faq-list">
           <details class="faq-item">
             <summary>Will it make things up?</summary>
             <div class="faq-body">Paviq answers from passages retrieved from your knowledge base and is instructed to say when the answer isn't there. You can check this yourself: the Playground shows the passages behind every answer before you go live, and the knowledge gaps report lists the topics it couldn't answer once it's on your site.</div>
@@ -672,7 +838,7 @@ export default function RootLayout({ children }) {
           </details>
           <details class="faq-item">
             <summary>How long does setup take?</summary>
-            <div class="faq-body">Four steps, and the only code is one script tag. Upload your documents, try a few questions in the Playground, add your website to the allowed list and paste the tag. Documents you add and settings you change later reach your site without touching the code again.</div>
+            <div class="faq-body">Three steps, and the only code is one script tag. Upload your documents, try a few questions in the Playground, then add your website to the allowed list and paste the tag. Documents you add and settings you change later reach your site without touching the code again.</div>
           </details>
           <details class="faq-item">
             <summary>Do I have to change any settings?</summary>
@@ -699,15 +865,13 @@ export default function RootLayout({ children }) {
     </section>
 
     <!-- ================================================================
-         12. FINAL CTA
+         13. FINAL CTA
     ================================================================= -->
-    <section id="contact" class="pb-16 md:pb-24" aria-labelledby="cta-title">
-      <div class="wrap">
-        <div class="band flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div class="max-w-[52ch]">
-            <h2 id="cta-title" class="display-md">Build your docs chatbot free.</h2>
-            <p class="lead mt-4">Upload a few documents, try the answers in the Playground, and paste one script tag when you're happy.</p>
-          </div>
+    <section id="contact" class="closing" aria-labelledby="cta-title">
+      <div class="band">
+        <h2 id="cta-title" class="closing-title"><span class="closing-line">Your docs.</span> <span class="closing-line">Your rules.</span></h2>
+        <div class="closing-foot">
+          <p class="lead">Build your docs chatbot free. Upload a few documents, try the answers, and paste one script tag when you're happy.</p>
           <div class="flex flex-col sm:flex-row gap-3 shrink-0">
             <a href="/app#signup" class="btn btn-primary btn-lg">Start free <svg><use href="#i-arrow-right"/></svg></a>
             <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq" class="btn btn-secondary btn-lg">Talk to us</a>
@@ -717,6 +881,7 @@ export default function RootLayout({ children }) {
     </section>
   </main>
 
+
   <!-- ================================================================
        FOOTER
        Changelog, Privacy and Terms links return once those pages exist.
@@ -725,7 +890,7 @@ export default function RootLayout({ children }) {
   <footer class="site-footer">
     <nav class="footer-links" aria-label="Footer">
       <ul>
-        <li><a href="/docs"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>API reference</a></li>
+        <li><a href="/docs#api"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>API reference</a></li>
         <li><a href="#faq"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>FAQ</a></li>
         <li><a href="mailto:nishant.officialpost@gmail.com"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>Contact</a></li>
         <li class="footer-status" id="footer-status" data-state="checking">
@@ -980,6 +1145,48 @@ export default function RootLayout({ children }) {
         }, 2200);
       });
 
+      // AI prompt: the studio build writes it to /static/studio/ai-prompt.md from
+      // studio/src/lib/agent-prompt.ts, with a stand-in address this page swaps for its own
+      const aiBtn = document.getElementById("ai-prompt-btn");
+      const aiLabel = document.getElementById("ai-prompt-label");
+      const aiIcon = document.getElementById("ai-prompt-icon").querySelector("use");
+      const AI_ORIGIN = "https://paviq-server.invalid";
+      let aiText = null;
+      let aiLoading = null;
+      function loadPrompt() {
+        if (!aiLoading) {
+          aiLoading = fetch("/static/studio/ai-prompt.md", { cache: "no-cache" })
+            .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+            .then((t) => (aiText = t.split(AI_ORIGIN).join(location.origin)))
+            .catch((err) => { aiLoading = null; throw err; });
+        }
+        return aiLoading;
+      }
+      (window.requestIdleCallback || setTimeout)(() => loadPrompt().catch(() => {}));
+      let aiTimer;
+      aiBtn.addEventListener("click", async () => {
+        if (aiBtn.dataset.fallback) { location.href = "/docs#ai-prompt"; return; }
+        try {
+          // Already fetched: copy inside the click, which every browser allows
+          if (aiText) await navigator.clipboard.writeText(aiText);
+          else if (window.ClipboardItem && navigator.clipboard.write) {
+            await navigator.clipboard.write([new ClipboardItem({ "text/plain": loadPrompt().then((t) => new Blob([t], { type: "text/plain" })) })]);
+          } else await navigator.clipboard.writeText(await loadPrompt());
+          aiLabel.textContent = "Copied. Paste it into your AI tool";
+          aiIcon.setAttribute("href", "#i-check");
+        } catch (err) {
+          aiLabel.textContent = "Couldn't copy. Open it in the docs";
+          aiIcon.setAttribute("href", "#i-arrow-right");
+          aiBtn.dataset.fallback = "1";
+        }
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(() => {
+          delete aiBtn.dataset.fallback;
+          aiLabel.textContent = "Copy prompt for AI coding tools";
+          aiIcon.setAttribute("href", "#i-copy");
+        }, 4000);
+      });
+
       // Corner bubble: squeeze the chat window into the bubble and back
       const chatWindow = document.getElementById("demo-chat-window");
       const bubbleToggle = document.getElementById("corner-bubble-toggle");
@@ -1031,7 +1238,7 @@ export default function RootLayout({ children }) {
           return "You can upload PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Markdown and plain-text files, or paste text directly, then organise them into folders and tags.";
         }
         if (q.includes("fast") || q.includes("live") || q.includes("long") || q.includes("setup") || q.includes("set up")) {
-          return "Four steps: upload your documents, keep the default settings or adjust them, add your website to the allowed list and paste one script tag. Later changes reach your site without new code.";
+          return "Three steps: upload your documents, test the answers in the Playground and adjust the settings if you want, then add your website to the allowed list and paste one script tag. Later changes reach your site without new code.";
         }
         if (q.includes("setting") || q.includes("config") || q.includes("tune") || q.includes("change") || q.includes("control")) {
           return "Yes. Keep the defaults or choose how documents are split, which embedding model matches questions to passages, how many passages each answer uses, and the assistant's name, role and tone.";
@@ -1056,6 +1263,117 @@ export default function RootLayout({ children }) {
       document.querySelectorAll(".suggestion-chip").forEach((chip) => {
         chip.addEventListener("click", () => { demoInput.value = chip.textContent.trim(); handleSend(); });
       });
+
+      // Use cases: vertical WAI-ARIA tabs (arrows, Home, End)
+      const ucTabs = Array.from(document.querySelectorAll(".uc-tab"));
+      function selectUseCase(tab, focus) {
+        ucTabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute("aria-selected", String(on));
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      ucTabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => selectUseCase(tab, false));
+        tab.addEventListener("keydown", (e) => {
+          const map = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: ucTabs.length - 1 };
+          if (!(e.key in map)) return;
+          e.preventDefault();
+          selectUseCase(ucTabs[(map[e.key] + ucTabs.length) % ucTabs.length], true);
+        });
+      });
+
+      // RAG Studio board: Defaults / Yours. landing-motion.js flips it once when it scrolls in.
+      const tune = document.getElementById("tune");
+      if (tune) {
+        const segs = Array.from(tune.querySelectorAll(".seg button"));
+        tune.setState = (state) => {
+          tune.dataset.state = state;
+          segs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === state)));
+        };
+        segs.forEach((b) => b.addEventListener("click", () => { tune.dataset.touched = ""; tune.setState(b.dataset.set); }));
+      }
+
+      // Metrics heatmap: an example week, busiest in office hours (fixed pattern, not real data)
+      const heat = document.getElementById("heat");
+      if (heat) {
+        let seed = 7;
+        const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const cells = [];
+        for (let d = 0; d < 7; d++) {
+          for (let h = 0; h < 24; h++) {
+            const weekend = d >= 5;
+            let v = h >= 9 && h <= 17 ? 0.75 : h >= 7 && h <= 21 ? 0.4 : 0.08;
+            if (h === 13) v -= 0.2;
+            if (weekend) v *= 0.45;
+            v += (rand() - 0.5) * 0.35;
+            const level = Math.max(0, Math.min(5, Math.round(v * 5)));
+            cells.push(`<i class="l${level}"></i>`);
+          }
+        }
+        heat.innerHTML = cells.join("");
+      }
+
+      // Hero: a wire from the highlighted passage to the answer's citation. Measured in the
+      // observer's first report (after the page's own layout), and again whenever the stage resizes.
+      const stage = document.getElementById("hero-stage");
+      const wire = document.getElementById("hs-wire");
+      function drawWire() {
+        const mark = document.getElementById("hs-mark");
+        const answer = document.getElementById("hs-answer");
+        if (!stage || !wire || !mark || !answer) return;
+        const box = wire.getBoundingClientRect();
+        if (!box.width) return;
+        const m = mark.getBoundingClientRect();
+        const a = answer.getBoundingClientRect();
+        const side = a.left > m.right; // answer beside the passage (wide) or below it (narrow)
+        let d, x2, y2;
+        if (side) {
+          const x1 = m.right - box.left;
+          const y1 = m.top + m.height / 2 - box.top;
+          x2 = a.left - box.left;
+          y2 = a.top + Math.min(a.height / 2, 26) - box.top;
+          d = `M${x1} ${y1} C ${x1 + (x2 - x1) * 0.55} ${y1}, ${x2 - (x2 - x1) * 0.55} ${y2}, ${x2} ${y2}`;
+        } else {
+          // Stacked: out of the passage into the left gutter, down past the widget, in to the answer's edge
+          const doc = mark.closest(".hs-doc").getBoundingClientRect();
+          const gx = Math.max(6, (doc.left - box.left) / 2);
+          const r = Math.min(12, gx);
+          const x1 = m.left - box.left;
+          const y1 = m.top + Math.min(m.height / 2, 14) - box.top;
+          x2 = a.left - box.left;
+          y2 = a.top + Math.min(a.height / 2, 24) - box.top;
+          d = `M${x1} ${y1} H ${gx + r} Q ${gx} ${y1} ${gx} ${y1 + r} V ${y2 - r} Q ${gx} ${y2} ${gx + r} ${y2} H ${x2}`;
+        }
+        wire.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+        wire.querySelector("path").setAttribute("d", d);
+        const dot = wire.querySelector("circle");
+        dot.setAttribute("cx", x2);
+        dot.setAttribute("cy", y2);
+        wire.dispatchEvent(new CustomEvent("wire:drawn"));
+      }
+      if (stage && "ResizeObserver" in window) new ResizeObserver(drawWire).observe(stage);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWire);
+
+      // Nav: mark the link of the section in view
+      const navLinks = Array.from(document.querySelectorAll('.side-links a[href^="#"], .menu-links a[href^="#"]'));
+      const spied = Array.from(new Set(navLinks.map((a) => a.getAttribute("href"))))
+        .map((h) => document.querySelector(h)).filter(Boolean);
+      if ("IntersectionObserver" in window && spied.length) {
+        const spy = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            const href = "#" + e.target.id;
+            navLinks.forEach((a) => {
+              if (a.getAttribute("href") === href) a.setAttribute("aria-current", "location");
+              else a.removeAttribute("aria-current");
+            });
+          });
+        }, { rootMargin: "-45% 0px -50% 0px" });
+        spied.forEach((s) => spy.observe(s));
+      }
     })();
   </script>
 </body>

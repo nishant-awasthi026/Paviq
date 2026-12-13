@@ -45,19 +45,24 @@ class CachedStaticFiles(StaticFiles):
     """Static files with a Cache-Control header.
 
     Fonts, images and the vendored libraries rarely change: browsers keep them for a week.
-    The widget script runs on customers' websites, so it is reused for five minutes. The
-    studio's own scripts and styles are checked on every load (a cheap 304 when unchanged),
-    so a deploy reaches everyone at once.
+    The studio's built files carry a hash of their contents in their names, so they are kept
+    for a year; the page that names them (served at /app) is checked on every load. The
+    widget script runs on customers' websites, so it is reused for five minutes. Other
+    scripts and styles are checked on every load (a cheap 304 when unchanged), so a deploy
+    reaches everyone at once.
     """
 
     LONG = "public, max-age=604800"
+    HASHED = "public, max-age=31536000, immutable"
     WIDGET = "public, max-age=300"
     LONG_SUFFIXES = (".woff2", ".png", ".jpg", ".webp", ".svg")
 
     def file_response(self, full_path, stat_result, scope: Scope, status_code: int = 200):
         response = super().file_response(full_path, stat_result, scope, status_code)
         path = scope["path"]
-        if path.endswith("/widget.js"):
+        if "/studio/assets/" in path:
+            response.headers["Cache-Control"] = self.HASHED
+        elif path.endswith("/widget.js"):
             response.headers["Cache-Control"] = self.WIDGET
         elif "/vendor/" in path or path.endswith(self.LONG_SUFFIXES):
             response.headers["Cache-Control"] = self.LONG
@@ -114,6 +119,11 @@ def create_app() -> FastAPI:
         title="Paviq API",
         version="1.0.0",
         description="Knowledge base, RAG settings, the studio Playground, the website widget and its metrics.",
+        # No Swagger UI, ReDoc or OpenAPI schema on the public server: /docs is the written
+        # documentation (frontend/studio/docs.html), which covers the REST API too.
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
     )
 
     # Pages, scripts and JSON shrink by about 70% on the wire. Server-Sent Events are left
@@ -152,7 +162,13 @@ def create_app() -> FastAPI:
 
         @app.get("/app", include_in_schema=False)
         def serve_ui() -> FileResponse:
-            return FileResponse(FRONTEND_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+            # The studio, built from studio/ by `npm run build` into frontend/studio/
+            return FileResponse(FRONTEND_DIR / "studio" / "index.html", headers={"Cache-Control": "no-cache"})
+
+        @app.get("/docs", include_in_schema=False)
+        def serve_docs() -> FileResponse:
+            # The documentation page, built from studio/docs.html alongside the studio
+            return FileResponse(FRONTEND_DIR / "studio" / "docs.html", headers={"Cache-Control": "no-cache"})
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:

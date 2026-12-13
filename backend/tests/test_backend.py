@@ -2052,3 +2052,20 @@ def test_time_saved_uses_the_owners_own_minutes(test_client: TestClient) -> None
     assert test_client.put("/api/metrics/settings", json={"minutes_per_question": 5}).status_code == 401
     cleared = test_client.put("/api/metrics/settings", headers=headers, json={"minutes_per_question": None})
     assert cleared.json() == {"minutes_per_question": None} and report()["time_saved_minutes"] is None
+
+
+def test_docs_page_replaces_swagger(test_client: TestClient) -> None:
+    """/docs is the written documentation; the generated API explorers are not served."""
+    docs = test_client.get("/docs")
+    assert docs.status_code == 200
+    assert "text/html" in docs.headers["content-type"]
+    assert "<title>Paviq Docs</title>" in docs.text and "swagger" not in docs.text.lower()
+    assert docs.headers["cache-control"] == "no-cache"
+
+    for hidden in ("/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+        assert test_client.get(hidden).status_code == 404, hidden
+
+    # The generic prompt for AI coding tools ships with the build, for the landing page's button
+    prompt = test_client.get("/static/studio/ai-prompt.md")
+    assert prompt.status_code == 200
+    assert "data-paviq-id" in prompt.text and "https://paviq-server.invalid/static/widget.js" in prompt.text
