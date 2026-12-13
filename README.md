@@ -86,10 +86,27 @@ docker run -p 8000:8000 --env-file backend/.env -v paviq-data:/app/backend/data 
 
 `backend/.env` needs `JWT_SECRET_KEY`, `MONGODB_URI`, `Qdrant_Cluster_Endpoint`, `Qdrant_API` and `GroqAPI`. The landing page opens at `http://localhost:8000`, the studio at `/app` and the documentation at `/docs`.
 
-The studio is a React app in `studio/`. `/app` serves its built files from `frontend/studio/`, so the image needs no Node. After changing the studio, rebuild them:
+Without Docker, build the studio once (Node 24), then start the server (Python 3.15):
 
 ```bash
-cd studio
-npm install
-npm run build
+cd frontend/studio && npm install && npm run build && cd ../..
+pip install -r requirements.txt
+cd backend && python main.py
+```
+
+Tests: `pip install -r requirements-dev.txt`, then `python -m pytest tests` from `backend/`. They run on in-memory stand-ins for MongoDB, Qdrant, Groq and the embedding model, so they need no accounts.
+
+## Project structure
+
+```text
+backend/          FastAPI server
+  routes/         REST endpoints: accounts, knowledge base, RAG settings and chat, widget, metrics, public widget API
+  services/       RAG pipeline (chunking, embeddings, retrieval, Groq), knowledge base, widgets, metrics
+  tests/          pytest suite
+frontend/
+  public/         Served at /static: the landing page, the chat widget (widget.js), fonts and logos
+  studio/         The studio and the docs page: React, TypeScript and Vite, built into public/studio
+  landing-css/    Tailwind build for the landing page's stylesheet
+docs/readme/      Screenshots and the demo video in this README
+Dockerfile        Builds the studio, then runs the server on CPU
 ```

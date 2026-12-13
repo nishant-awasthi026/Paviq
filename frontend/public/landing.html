@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en" class="motion-safe:scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Paviq · A chatbot for your website that answers only from your docs</title>
+  <meta name="description" content="Paviq turns your documents, policies and FAQs into an AI chatbot for your website that answers only from them. Upload your files, keep the smart defaults or tune every setting, and embed it with one script tag." />
+  <link rel="icon" type="image/png" href="/static/logo-mark.png" />
+  <link rel="preload" href="/static/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/static/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/static/tokens.css" />
+  <!-- Theme: "System" follows the device; the footer's switch can pin Light or Dark (stored per browser).
+       Dark tokens hang off html[data-theme="dark"], set here before the first paint. -->
+  <script>
+    (function () {
+      var KEY = "paviq-landing-theme", root = document.documentElement;
+      var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+      function pref() {
+        try { var v = localStorage.getItem(KEY); return v === "light" || v === "dark" ? v : "system"; } catch (e) { return "system"; }
+      }
+      function apply() { var p = pref(); root.setAttribute("data-theme", p === "system" ? (mq && mq.matches ? "dark" : "light") : p); }
+      apply();
+      if (mq && mq.addEventListener) mq.addEventListener("change", apply);
+      window.paviqTheme = {
+        get: pref,
+        set: function (v) {
+          try { if (v === "system") localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {}
+          apply();
+        }
+      };
+    })();
+  </script>
+  <!-- Motion (GSAP, see landing-motion.js). The hero waits, hidden, for its intro only
+       when motion is allowed, and never past DOMContentLoaded. -->
+  <script>
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      document.documentElement.classList.add("js-motion");
+      document.addEventListener("DOMContentLoaded", function () { document.documentElement.classList.remove("js-motion"); });
+    }
+  </script>
+  <style>
+    .js-motion .hero-copy > *, .js-motion .hero-stage { opacity: 0; }
+    .faq-item.is-closing[open] summary::before { content: "+"; content: "+" / ""; }
+  </style>
+  <script src="/static/vendor/gsap/gsap.min.js" defer></script>
+  <script src="/static/vendor/gsap/ScrollTrigger.min.js" defer></script>
+  <script src="/static/landing-motion.js" defer></script>
+  <!-- Page styles: Tailwind v3, compiled. Source and build steps: frontend/landing-css/. -->
+  <link rel="stylesheet" href="/static/landing.css" />
+</head>
+<body class="antialiased" id="top">
+  <!-- Icon sprite: one stroke style everywhere -->
+  <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 20 12z"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0zM12 9.5v4M12 17h.01"/></symbol>
+    </defs>
+  </svg>
+
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <!-- ================================================================
+       1. NAV
+  ================================================================= -->
+  <!-- From 1024px the nav is a fixed column of numbered links on the left; below that, a top bar with a menu -->
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Main">
+      <a href="/" class="site-brand" aria-label="Paviq home">
+        <!-- Lazy: the theme's hidden lockup (display: none) is then never downloaded -->
+        <img class="logo-on-light" src="/static/logo-lockup-ink.png" alt="" width="78" height="28" loading="lazy" />
+        <img class="logo-on-dark" src="/static/logo-lockup.png" alt="" width="78" height="28" loading="lazy" />
+      </a>
+      <ul class="side-links">
+        <li><a href="#product">Product</a></li>
+        <li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#rag-studio">RAG Studio</a></li>
+        <li><a href="#use-cases">Use cases</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="/docs">Docs</a></li>
+      </ul>
+      <div class="nav-cta">
+        <a id="nav-signin-link" class="btn btn-secondary" href="/app">Sign in</a>
+        <a id="nav-start-link" class="btn btn-primary" href="/app#signup">Start free</a>
+        <button id="mobile-menu-btn" class="btn btn-ghost" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu" style="padding: 0 10px;">
+          <svg class="icon"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </nav>
+    <div id="mobile-menu" class="border-t border-hairline bg-canvas" hidden>
+      <div class="wrap py-4">
+        <ul class="menu-links">
+          <li><a href="#product">Product</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#rag-studio">RAG Studio</a></li>
+          <li><a href="#use-cases">Use cases</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="/docs">Docs</a></li>
+        </ul>
+        <div class="pt-4 mt-3 border-t border-hairline sm:hidden">
+          <a class="btn btn-secondary w-full" href="/app">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ================================================================
+         2. HERO: the promise, then a policy passage turning into a cited answer
+    ================================================================= -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-copy">
+        <!-- H1 names the category and the promise (founder, 2026-12-08). "Minutes" waits on a timed run. -->
+        <h1 id="hero-title" class="display-hero" data-words>A chatbot for your website that answers only from your docs.</h1>
+        <div class="hero-foot">
+          <p class="lead">Upload your documents, test the answers, then paste one script tag.</p>
+          <div class="hero-ctas">
+            <a href="/app#signup" class="btn btn-primary btn-lg">Start free <svg><use href="#i-arrow-right"/></svg></a>
+            <button id="btn-scroll-demo" type="button" class="btn btn-secondary btn-lg">See it answer</button>
+            <!-- For site builders working in Claude Code, Cursor or Codex: a prompt that explains Paviq and the install -->
+            <button id="ai-prompt-btn" type="button" class="btn btn-ghost btn-lg" title="Paste it into Claude Code, Cursor or Codex: it explains Paviq and how to install the widget">
+              <svg id="ai-prompt-icon"><use href="#i-copy"/></svg>
+              <span id="ai-prompt-label" aria-live="polite">Copy prompt for AI coding tools</span>
+            </button>
+          </div>
+        </div>
+        <p class="hint">PDF, Word, Excel, PowerPoint, Markdown and text files · Try the demo below without signing up</p>
+        <a href="#rag-studio" class="news-link">
+          <span class="news-tag">New</span>
+          Agentic chunking and Gemma-2 embeddings
+          <svg><use href="#i-arrow-right"/></svg>
+        </a>
+      </div>
+
+      <div class="wide">
+        <div class="stage product hero-stage" id="hero-stage" role="img" aria-label="Illustration: a highlighted passage in refund-policy.pdf becomes the chatbot's answer on acme.com, with citation 1 pointing back to page 2 of the policy.">
+          <div class="hs" aria-hidden="true">
+            <div class="hs-doc">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-file"/></svg>refund-policy.pdf</span>
+                <span class="mono text-ink-subtle">Page 2</span>
+              </div>
+              <div class="hs-paper">
+                <p class="hs-h">4. Refunds and store credit</p>
+                <span class="ln" style="--w: 96%"></span>
+                <span class="ln" style="--w: 84%"></span>
+                <p class="hs-pass"><mark class="hs-mark" id="hs-mark">Refunds are available within 30 days of purchase. After that, we can offer store credit instead.</mark><span class="hs-tag">1</span></p>
+                <span class="ln" style="--w: 91%"></span>
+                <span class="ln" style="--w: 62%"></span>
+                <p class="hs-h">5. Annual plans</p>
+                <span class="ln" style="--w: 94%"></span>
+                <span class="ln" style="--w: 88%"></span>
+                <span class="ln" style="--w: 40%"></span>
+              </div>
+            </div>
+
+            <svg class="hs-wire" id="hs-wire"><path d="" /><circle r="4" /></svg>
+
+            <div class="hs-site">
+              <div class="br-bar">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span class="br-url"><svg><use href="#i-lock"/></svg>acme.com/help</span>
+              </div>
+              <div class="hs-site-body">
+                <div class="skel" style="--w: 46%; --h: 14px"></div>
+                <div class="skel" style="--w: 78%"></div>
+                <div class="skel" style="--w: 64%"></div>
+                <div class="hs-widget">
+                  <div class="hs-w-head">
+                    <img src="/static/logo-mark.png" alt="" width="24" height="24" loading="lazy" />
+                    <span><b>Acme Assistant</b><small>Answers from Acme's documents</small></span>
+                  </div>
+                  <div class="hs-w-body">
+                    <div class="msg msg-user hs-q">Can I get a refund after 45 days?</div>
+                    <div class="msg msg-bot hs-a" id="hs-answer">Refunds are available within 30 days of purchase. After that, we can offer store credit instead.<span class="cite" id="hs-cite">1</span></div>
+                    <span class="src hs-src"><span class="cite">1</span><span class="truncate">refund-policy.pdf · page 2</span></span>
+                  </div>
+                </div>
+                <span class="launcher"><svg><use href="#i-x"/></svg></span>
+              </div>
+            </div>
+          </div>
+          <span class="stage-tag" aria-hidden="true">Illustration</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         3. STACKS: every platform the studio writes a snippet for
+    ================================================================= -->
+    <section class="stacks" aria-labelledby="stacks-title">
+      <h2 id="stacks-title" class="stacks-title">One script tag, for</h2>
+      <div class="marquee" data-dir="1">
+        <ul class="marquee-row">
+          <li>HTML</li><li>WordPress</li><li>Shopify</li><li>Wix</li><li>Squarespace</li><li>Webflow</li><li>Google Tag Manager</li>
+        </ul>
+      </div>
+      <div class="marquee" data-dir="-1">
+        <ul class="marquee-row">
+          <li>React</li><li>Next.js</li><li>Vue</li><li>Angular</li><li>Svelte</li><li>Nuxt</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         4. PROBLEM -> PROMISE
+    ================================================================= -->
+    <section id="product" class="section statement" aria-labelledby="product-title">
+      <div class="wrap">
+        <h2 id="product-title" class="display-xxl" data-fill>Generic chatbots guess. Paviq answers from your sources.</h2>
+
+        <div class="compare">
+          <div class="compare-q"><span class="msg msg-user">Can I get a refund after 45 days?</span></div>
+          <figure class="frame product compare-card compare-bad">
+            <figcaption>
+              <span>A general chatbot</span>
+              <span class="badge"><span class="dot" style="background: var(--color-danger)"></span>Not in your policy</span>
+            </figcaption>
+            <div class="msg msg-bot">Yes! Most purchases can be refunded within <span class="strike">60 days</span>, no questions asked.</div>
+            <p class="compare-note">Confident, friendly, and wrong.</p>
+          </figure>
+          <figure class="frame frame-featured product compare-card compare-good">
+            <figcaption>
+              <span class="text-ink">Paviq</span>
+              <span class="badge"><span class="dot" style="background: var(--color-success)"></span>From refund-policy.pdf</span>
+            </figcaption>
+            <div class="msg msg-bot"><span class="text-ink">Refunds are available within 30 days of purchase. After that, we can offer store credit instead.</span><span class="cite">1</span></div>
+            <p class="compare-note">When your documents don't cover a question, it says so.</p>
+          </figure>
+        </div>
+        <p class="fineprint">Illustrative example.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         5. HOW IT WORKS: three scenes. Wide screens pin the section and slide
+            them past sideways (landing-motion.js); otherwise they stack.
+    ================================================================= -->
+    <section id="how-it-works" class="how" aria-labelledby="how-title">
+      <div class="wrap how-head">
+        <h2 id="how-title" class="display-xl" data-words>Three steps from a PDF to a chatbot on your site.</h2>
+      </div>
+
+      <div class="how-pin">
+        <div class="how-track">
+          <!-- Step 1 -->
+          <article class="how-panel" aria-labelledby="step-1-title">
+            <div class="how-copy">
+              <span class="how-num" aria-hidden="true">1</span>
+              <div>
+                <h3 id="step-1-title" class="display-lg"><span class="sr-only">Step 1: </span>Drop in your policy.</h3>
+                <p>PDF, Word, Excel, PowerPoint, Markdown or text. Folders and tags keep it tidy.</p>
+              </div>
+            </div>
+            <div class="stage product scene scene-upload" aria-hidden="true">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-folder"/></svg>Knowledge Base</span>
+                <span class="badge">Example</span>
+              </div>
+              <div class="up">
+                <div class="up-drop">
+                  <div class="up-files">
+                    <span class="ftile"><b>PDF</b><small>refund-policy</small></span>
+                    <span class="ftile"><b>DOCX</b><small>leave-policy</small></span>
+                    <span class="ftile"><b>XLSX</b><small>price-list</small></span>
+                    <span class="ftile"><b>PPTX</b><small>onboarding</small></span>
+                    <span class="ftile"><b>MD</b><small>shipping-faq</small></span>
+                    <span class="ftile"><b>TXT</b><small>contact</small></span>
+                  </div>
+                  <span class="up-hint"><svg><use href="#i-upload"/></svg>Drop files or paste text</span>
+                </div>
+                <div class="up-side">
+                  <div class="up-head">
+                    <span>4 documents · 2 folders</span>
+                    <span class="ghost-btn"><svg><use href="#i-refresh"/></svg>Reindex all</span>
+                  </div>
+                  <ul class="up-tree">
+                    <li class="up-folder"><svg><use href="#i-folder"/></svg>policies</li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">refund-policy.pdf</span><span class="pill ok">Indexed</span></li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">leave-policy.docx</span><span class="pill ok">Indexed</span></li>
+                    <li class="up-folder"><svg><use href="#i-folder"/></svg>help</li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">shipping-faq.md</span><span class="pill ok">Indexed</span></li>
+                    <li class="up-doc"><svg><use href="#i-file"/></svg><span class="truncate">price-list.xlsx</span><span class="pill ok">Indexed</span></li>
+                  </ul>
+                  <div class="up-progress">
+                    <span>Indexed with smart defaults</span>
+                    <i class="bar"><b></b></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Step 2 -->
+          <article class="how-panel" aria-labelledby="step-2-title">
+            <div class="how-copy">
+              <span class="how-num" aria-hidden="true">2</span>
+              <div>
+                <h3 id="step-2-title" class="display-lg"><span class="sr-only">Step 2: </span>Ask it anything. Check the source.</h3>
+                <p>Try real questions in the Playground. Tune the settings, or don't.</p>
+              </div>
+            </div>
+            <div class="stage product scene scene-test" aria-hidden="true">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-chat"/></svg>Playground</span>
+                <span class="badge">Example</span>
+              </div>
+              <div class="pg">
+                <div class="pg-chat">
+                  <div class="msg msg-user">How long do refunds take to arrive?</div>
+                  <div class="msg msg-bot">Refunds go back to your original payment method within 5 to 7 business days.<span class="cite">1</span></div>
+                  <span class="src"><span class="cite">1</span><span class="truncate">refund-policy.pdf · page 2</span><span class="mono src-score">0.82</span></span>
+                  <div class="msg msg-user">Do you ship to Canada?</div>
+                  <div class="msg msg-bot msg-gap">I don't have that information in my documents.<span class="pill warn">Knowledge gap</span></div>
+                  <div class="pg-input"><span>Ask a question…</span><span class="pg-send"><svg><use href="#i-arrow-up"/></svg></span></div>
+                </div>
+                <div class="pg-tune">
+                  <span class="pg-tune-title"><svg><use href="#i-sliders"/></svg>Configuration</span>
+                  <div class="knob"><span>Chunking</span><span class="sel">recursive</span></div>
+                  <div class="knob"><span>Embeddings</span><span class="sel">MiniLM-L6</span></div>
+                  <div class="knob knob-slide" style="--p: 50">
+                    <span>Top-k <b class="knob-val" data-from="3" data-to="5">5</b></span>
+                    <i class="track"><b></b></i>
+                  </div>
+                  <div class="knob knob-slide" style="--p: 30">
+                    <span>Temperature <b class="knob-val" data-from="0.7" data-to="0.3" data-dec="1">0.3</b></span>
+                    <i class="track"><b></b></i>
+                  </div>
+                  <span class="faux-btn">Save</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Step 3 -->
+          <article class="how-panel" aria-labelledby="step-3-title">
+            <div class="how-copy">
+              <span class="how-num" aria-hidden="true">3</span>
+              <div>
+                <h3 id="step-3-title" class="display-lg"><span class="sr-only">Step 3: </span>Pick your stack. Allow your site.</h3>
+                <p>Copy the script tag for your platform and add your website to the allowed list.</p>
+              </div>
+            </div>
+            <div class="stage product scene scene-embed" aria-hidden="true">
+              <div class="win-bar">
+                <span class="win-title"><svg><use href="#i-code"/></svg>Embed</span>
+                <span class="badge">Example</span>
+              </div>
+              <div class="em">
+                <div class="em-stacks">
+                  <span class="em-chip is-on" data-snip="html">HTML</span>
+                  <span class="em-chip" data-snip="wp">WordPress</span>
+                  <span class="em-chip">Shopify</span>
+                  <span class="em-chip">React</span>
+                  <span class="em-chip" data-snip="next">Next.js</span>
+                  <span class="em-chip">Vue</span>
+                  <span class="em-chip">Nuxt</span>
+                  <span class="em-chip">Webflow</span>
+                </div>
+                <div class="em-code">
+                  <pre class="em-snip is-on" data-snip="html"><span class="tok-c">&lt;!-- before &lt;/body&gt; --&gt;</span>
+&lt;script src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  defer&gt;&lt;/script&gt;</pre>
+                  <pre class="em-snip" data-snip="wp"><span class="tok-c">&lt;!-- footer.php, before &lt;/body&gt; --&gt;</span>
+&lt;script src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  defer&gt;&lt;/script&gt;</pre>
+                  <pre class="em-snip" data-snip="next"><span class="tok-c">// app/layout.tsx</span>
+&lt;Script src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  strategy=<span class="tok-s">"afterInteractive"</span> /&gt;</pre>
+                  <span class="em-copy"><svg><use href="#i-copy"/></svg>Copy</span>
+                </div>
+                <div class="em-allow">
+                  <span class="em-label">Allowed websites</span>
+                  <div class="em-field">
+                    <span class="em-input"><span class="em-typed"></span><span class="em-ph">Add a website</span></span>
+                    <span class="em-add">Add website</span>
+                  </div>
+                  <div class="em-site"><svg><use href="#i-globe"/></svg><span>acme.com</span><span class="pill ok"><svg><use href="#i-check"/></svg>Allowed</span></div>
+                  <span class="em-label">Answers from</span>
+                  <div class="em-scope">
+                    <span class="chip"><svg><use href="#i-folder"/></svg>policies</span>
+                    <span class="chip"><svg><use href="#i-folder"/></svg>help</span>
+                  </div>
+                </div>
+                <div class="em-status">
+                  <span><small>Status</small><b class="em-live"><span class="dot" style="background: var(--color-success)"></span>Live</b></span>
+                  <span><small>Allowed websites</small><b>1</b></span>
+                  <span><small>Last loaded on</small><b class="mono">acme.com</b></span>
+                  <span><small>Widget key</small><b class="mono">pvq_live_••••</b></span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="how-rail" aria-hidden="true">
+          <span>Upload</span><span>Test</span><span>Embed</span>
+          <i class="how-rail-fill"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         6. THE LOCK: allowed websites
+    ================================================================= -->
+    <section id="security" class="section lock" aria-labelledby="lock-title">
+      <div class="lock-pin">
+        <div class="wrap lock-head">
+          <h2 id="lock-title" class="display-xl" data-words>Copied your script tag? It&nbsp;won't work on their site.</h2>
+          <p class="lead mt-6">Your widget loads only on websites you add. Requests from anywhere else are refused, even if someone copies your snippet.</p>
+        </div>
+
+        <div class="wide lock-body">
+          <div class="lock-stage" role="img" aria-label="Illustration: the same script tag runs the chatbot on acme.com, which is on the allowed list. Pasted into someone-else.example, the widget doesn't load, and the browser console says the site isn't on the allowed list.">
+            <div class="browser product b-ok" aria-hidden="true">
+              <div class="br-bar">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span class="br-url"><svg><use href="#i-lock"/></svg>acme.com</span>
+                <span class="pill ok"><svg><use href="#i-check"/></svg>Allowed</span>
+              </div>
+              <div class="br-body">
+                <div class="skel" style="--w: 52%; --h: 14px"></div>
+                <div class="skel" style="--w: 86%"></div>
+                <div class="skel" style="--w: 70%"></div>
+                <div class="mini-widget">
+                  <span class="msg msg-user">Do you ship abroad?</span>
+                  <span class="msg msg-bot">We ship to the UK and the EU.<span class="cite">1</span></span>
+                </div>
+                <span class="launcher"><svg><use href="#i-x"/></svg></span>
+              </div>
+              <div class="br-src"><span>Page source</span><code class="src-tag">&lt;script src="…/widget.js" data-paviq-id="pvq_live_9942a"&gt;</code></div>
+            </div>
+
+            <div class="lock-arrow" aria-hidden="true">
+              <svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M2 30 C 40 2, 80 2, 112 26" /><path class="head" d="M104 26 L112 26 L110 18" /></svg>
+              <span>Copied</span>
+            </div>
+
+            <div class="browser product b-no" aria-hidden="true">
+              <div class="br-bar">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span class="br-url"><svg><use href="#i-globe"/></svg>someone-else.example</span>
+                <span class="pill bad"><svg><use href="#i-lock"/></svg>Refused</span>
+              </div>
+              <div class="br-body">
+                <div class="skel" style="--w: 40%; --h: 14px"></div>
+                <div class="skel" style="--w: 80%"></div>
+                <div class="skel" style="--w: 66%"></div>
+                <div class="skel" style="--w: 74%"></div>
+                <span class="launcher launcher-none"><svg><use href="#i-lock"/></svg></span>
+              </div>
+              <div class="br-src"><span>Page source</span><code class="src-tag pasted">&lt;script src="…/widget.js" data-paviq-id="pvq_live_9942a"&gt;</code></div>
+              <div class="br-console">
+                <span class="c-net"><b>403</b><span class="truncate">GET /api/public/v1/widgets/pvq_live_9942a/config</span></span>
+                <span class="c-warn"><svg><use href="#i-alert"/></svg><span>This website (https://someone-else.example) isn't on the allowed list for widget pvq_live_9942a.</span></span>
+              </div>
+            </div>
+
+            <span class="lock-chip" aria-hidden="true">&lt;script … pvq_live_9942a&gt;</span>
+          </div>
+          <p class="fineprint">Illustration.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         7. LIVE WIDGET DEMO + ONE SCRIPT TAG
+    ================================================================= -->
+    <section id="demo-section" class="section" aria-labelledby="demo-title">
+      <div class="wrap">
+        <div class="head-row">
+          <h2 id="demo-title" class="display-xl">See it answer.</h2>
+          <p class="lead">This is the widget your visitors get. The demo runs in your browser with sample answers.</p>
+        </div>
+
+        <div class="demo-grid">
+          <!-- Demo: a customer's site with the widget in the corner -->
+          <div id="demo" class="frame product">
+            <div class="frame-bar">
+              <span class="mono text-ink-subtle truncate">your-site.com</span>
+              <span class="badge">Corner widget</span>
+            </div>
+            <div class="site-canvas">
+              <div class="flex flex-col gap-3 max-w-[60%]" aria-hidden="true">
+                <div class="skeleton-line" style="width: 70%; height: 14px;"></div>
+                <div class="skeleton-line" style="width: 100%;"></div>
+                <div class="skeleton-line" style="width: 92%;"></div>
+                <div class="skeleton-line" style="width: 80%;"></div>
+                <div class="skeleton-line mt-4" style="width: 55%; height: 14px;"></div>
+                <div class="skeleton-line" style="width: 96%;"></div>
+                <div class="skeleton-line" style="width: 74%;"></div>
+              </div>
+
+              <div id="demo-chat-window" role="dialog" aria-label="Paviq assistant demo">
+                <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-hairline">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="/static/logo-mark.png" alt="" class="w-7 h-7 shrink-0" width="28" height="28" loading="lazy" />
+                    <div class="min-w-0">
+                      <div class="text-[14px] font-medium text-ink truncate">Paviq Assistant</div>
+                      <div class="text-[12px] text-ink-subtle">Demo · sample answers</div>
+                    </div>
+                  </div>
+                  <button id="demo-reset" type="button" class="btn btn-ghost demo-reset" aria-label="Reset chat" title="Reset chat">
+                    <svg><use href="#i-refresh"/></svg>
+                  </button>
+                </div>
+
+                <div id="chat-messages" class="flex flex-col gap-3 p-4 overflow-y-auto" style="max-height: 300px;" role="log" aria-live="polite" aria-label="Demo conversation" tabindex="0">
+                  <div class="msg msg-user">Can the assistant answer from our refund policy?</div>
+                  <div class="msg msg-bot">Yes. Upload the policy and I'll answer from it and link the section I used. If something isn't covered, I'll say so instead of guessing.<div class="msg-meta">Sample answer</div></div>
+                </div>
+
+                <div class="flex gap-1.5 overflow-x-auto px-4 pb-3" style="scrollbar-width: none;">
+                  <button type="button" class="suggestion-chip">How do I embed in Next.js?</button>
+                  <button type="button" class="suggestion-chip">Which file types can I upload?</button>
+                  <button type="button" class="suggestion-chip">How fast can I go live?</button>
+                </div>
+
+                <div class="flex items-center gap-2 p-3 border-t border-hairline">
+                  <label for="demo-input" class="sr-only">Ask the demo assistant</label>
+                  <input id="demo-input" class="field" type="text" placeholder="Ask anything…" autocomplete="off" />
+                  <button id="demo-send" type="button" class="btn btn-primary shrink-0" style="padding: 8px; width: 40px;" aria-label="Send">
+                    <svg><use href="#i-arrow-up"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <button id="corner-bubble-toggle" type="button" aria-expanded="true" aria-controls="demo-chat-window">
+                <span class="bubble-icon"><svg id="corner-bubble-icon" class="w-4 h-4"><use href="#i-x"/></svg></span>
+                <span id="corner-bubble-label">Close assistant</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- One script tag, per platform -->
+          <div id="code-snippet-box" class="code-window">
+            <div class="code-tabs" role="tablist" aria-label="Embed instructions by platform">
+              <button class="code-tab" role="tab" id="tab-html" aria-controls="panel-html" aria-selected="true" tabindex="0">HTML</button>
+              <button class="code-tab" role="tab" id="tab-wordpress" aria-controls="panel-wordpress" aria-selected="false" tabindex="-1">WordPress</button>
+              <button class="code-tab" role="tab" id="tab-node" aria-controls="panel-node" aria-selected="false" tabindex="-1">Node.js</button>
+              <button class="code-tab" role="tab" id="tab-next" aria-controls="panel-next" aria-selected="false" tabindex="-1">Next.js</button>
+            </div>
+
+            <div class="code-panel" role="tabpanel" id="panel-html" aria-labelledby="tab-html" tabindex="0">
+<pre><code><span class="tok-c">&lt;!-- Paste just before &lt;/body&gt; --&gt;</span>
+&lt;script
+  src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  defer&gt;&lt;/script&gt;</code></pre>
+            </div>
+            <div class="code-panel" role="tabpanel" id="panel-wordpress" aria-labelledby="tab-wordpress" tabindex="0" hidden>
+<pre><code><span class="tok-c">&lt;!-- Appearance → Theme File Editor → footer.php,
+     or any header/footer plugin, before &lt;/body&gt; --&gt;</span>
+&lt;script
+  src=<span class="tok-s">"…/widget.js"</span>
+  data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+  defer&gt;&lt;/script&gt;</code></pre>
+            </div>
+            <div class="code-panel" role="tabpanel" id="panel-node" aria-labelledby="tab-node" tabindex="0" hidden>
+<pre><code><span class="tok-c">// Express: add the tag to the HTML you send</span>
+app.get(<span class="tok-s">"/"</span>, (req, res) =&gt; {
+  res.send(`&lt;!doctype html&gt;&lt;html&gt;&lt;body&gt;
+    &lt;!-- your page --&gt;
+    &lt;script src=<span class="tok-s">"…/widget.js"</span>
+      data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span> defer&gt;&lt;/script&gt;
+  &lt;/body&gt;&lt;/html&gt;`);
+});</code></pre>
+            </div>
+            <div class="code-panel" role="tabpanel" id="panel-next" aria-labelledby="tab-next" tabindex="0" hidden>
+<pre><code><span class="tok-c">// app/layout.tsx</span>
+import Script from <span class="tok-s">"next/script"</span>;
+
+export default function RootLayout({ children }) {
+  return (
+    &lt;html lang=<span class="tok-s">"en"</span>&gt;
+      &lt;body&gt;
+        {children}
+        &lt;Script
+          src=<span class="tok-s">"…/widget.js"</span>
+          data-paviq-id=<span class="tok-s">"pvq_live_9942a"</span>
+          strategy=<span class="tok-s">"afterInteractive"</span>
+        /&gt;
+      &lt;/body&gt;
+    &lt;/html&gt;
+  );
+}</code></pre>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-t border-hairline mt-auto">
+              <span class="text-[12px] text-ink-subtle">Same script tag on every platform</span>
+              <button id="copy-btn" type="button" class="btn btn-secondary">
+                <svg id="copy-icon"><use href="#i-copy"/></svg>
+                <span id="copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         8. RAG STUDIO: defaults vs. your own settings, flipped in place
+    ================================================================= -->
+    <section id="rag-studio" class="section" aria-labelledby="rag-studio-title">
+      <div class="wrap">
+        <h2 id="rag-studio-title" class="display-xl">Smart defaults. Full control when you want it.</h2>
+
+        <div class="stage product tune" id="tune" data-state="defaults">
+          <div class="win-bar">
+            <span class="win-title"><svg><use href="#i-sliders"/></svg>Configuration</span>
+            <div class="seg" role="group" aria-label="Show settings">
+              <button type="button" data-set="defaults" aria-pressed="true">Defaults</button>
+              <button type="button" data-set="yours" aria-pressed="false">Yours</button>
+            </div>
+          </div>
+          <dl class="tune-rows">
+            <div class="tune-row">
+              <dt>Chunking</dt>
+              <dd class="flip"><span class="v-def">recursive</span><span class="v-you">semantic</span></dd>
+              <dd class="tune-opt">Fixed, recursive, semantic, late or agentic</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Embeddings</dt>
+              <dd class="flip"><span class="v-def">all-MiniLM-L6-v2</span><span class="v-you">Gemma-2</span></dd>
+              <dd class="tune-opt">Seven models, English or multilingual</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Retrieval</dt>
+              <dd class="flip"><span class="v-def">top-k 5</span><span class="v-you">top-p 0.8</span></dd>
+              <dd class="tune-opt">Top-k, top-p or both, plus a relevance threshold</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Prompt</dt>
+              <dd class="flip"><span class="v-def">auto</span><span class="v-you">custom</span></dd>
+              <dd class="tune-opt">Written from your documents, or your own name, role and tone</dd>
+            </div>
+            <div class="tune-row">
+              <dt>Temperature</dt>
+              <dd class="flip"><span class="v-def">0.3</span><span class="v-you">0.1</span></dd>
+              <dd class="tune-opt">Any Groq model, with its temperature and length</dd>
+            </div>
+          </dl>
+          <p class="tune-foot"><svg><use href="#i-check"/></svg>Saved. Nothing to change on your website.</p>
+        </div>
+
+        <div class="help-line">
+          <p><span class="text-ink">Want a hand with setup?</span> Work with us on the right documents and settings.</p>
+          <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq%20setup%20help" class="btn btn-secondary shrink-0">Talk to us <svg><use href="#i-arrow-right"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         9. USE CASES: one widget, three kinds of question
+    ================================================================= -->
+    <section id="use-cases" class="section" aria-labelledby="use-cases-title">
+      <div class="wrap">
+        <h2 id="use-cases-title" class="display-xl">Built for the questions you answer every day.</h2>
+
+        <div class="uc">
+          <div class="uc-tabs" role="tablist" aria-label="Use cases" aria-orientation="vertical">
+            <button type="button" class="uc-tab" role="tab" id="uc-tab-support" aria-controls="uc-support" aria-selected="true" tabindex="0">Customer support</button>
+            <button type="button" class="uc-tab" role="tab" id="uc-tab-hr" aria-controls="uc-hr" aria-selected="false" tabindex="-1">Internal policy &amp; HR</button>
+            <button type="button" class="uc-tab" role="tab" id="uc-tab-edu" aria-controls="uc-edu" aria-selected="false" tabindex="-1">Education</button>
+          </div>
+
+          <div class="uc-panels">
+            <div class="uc-panel stage product" role="tabpanel" id="uc-support" aria-labelledby="uc-tab-support" tabindex="0">
+              <div class="uc-chat">
+                <div class="msg msg-user">What's your refund window?</div>
+                <div class="msg msg-bot">You can ask for a refund within 30 days of purchase. After that, we offer store credit.<span class="cite">1</span></div>
+                <span class="src"><span class="cite">1</span><span class="truncate">help-centre/refunds.md</span></span>
+              </div>
+              <div class="uc-docs">
+                <span class="uc-docs-label">Upload</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Help-centre articles</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Policies</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Product docs</span>
+              </div>
+            </div>
+            <div class="uc-panel stage product" role="tabpanel" id="uc-hr" aria-labelledby="uc-tab-hr" tabindex="0" hidden>
+              <div class="uc-chat">
+                <div class="msg msg-user">How much parental leave do I get?</div>
+                <div class="msg msg-bot">Employees get 16 weeks of paid parental leave after six months of service.<span class="cite">1</span></div>
+                <span class="src"><span class="cite">1</span><span class="truncate">employee-handbook.pdf · page 14</span></span>
+              </div>
+              <div class="uc-docs">
+                <span class="uc-docs-label">Upload</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Employee handbook</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Expense policy</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>IT guides</span>
+              </div>
+            </div>
+            <div class="uc-panel stage product" role="tabpanel" id="uc-edu" aria-labelledby="uc-tab-edu" tabindex="0" hidden>
+              <div class="uc-chat">
+                <div class="msg msg-user">When is the add/drop deadline?</div>
+                <div class="msg msg-bot">You can add or drop a course until the end of week two of the semester.<span class="cite">1</span></div>
+                <span class="src"><span class="cite">1</span><span class="truncate">student-handbook.pdf · page 8</span></span>
+              </div>
+              <div class="uc-docs">
+                <span class="uc-docs-label">Upload</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Prospectus</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Student handbook</span>
+                <span class="chip"><svg><use href="#i-file"/></svg>Course FAQs</span>
+              </div>
+            </div>
+            <p class="fineprint">Illustrations.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         10. METRICS AND KNOWLEDGE GAPS
+    ================================================================= -->
+    <section id="metrics" class="section" aria-labelledby="metrics-title">
+      <div class="wrap">
+        <h2 id="metrics-title" class="display-xl">See what visitors ask, and what your documents miss.</h2>
+
+        <div class="stage product mx" role="img" aria-label="Example Metrics view: a heatmap of chats by day and hour, and a Knowledge gaps list of topics the assistant couldn't answer, each with an Add documents button.">
+          <div class="win-bar">
+            <span class="win-title">Metrics</span>
+            <span class="badge">Example</span>
+          </div>
+          <div class="mx-grid" aria-hidden="true">
+            <div class="mx-heat">
+              <span class="mx-label">Busiest times</span>
+              <div class="heat-wrap">
+                <div class="heat-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                <div class="heat" id="heat"></div>
+                <div class="heat-hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+              </div>
+            </div>
+            <div class="mx-gaps">
+              <span class="mx-label">Knowledge gaps</span>
+              <div class="gap">
+                <span class="gap-text"><b>Shipping to Canada</b><small>"Do you ship to Canada?"</small></span>
+                <span class="chip gap-add"><svg><use href="#i-upload"/></svg>Add documents</span>
+              </div>
+              <div class="gap">
+                <span class="gap-text"><b>Discounts for nonprofits</b><small>"Do you offer nonprofit pricing?"</small></span>
+                <span class="chip gap-add"><svg><use href="#i-upload"/></svg>Add documents</span>
+              </div>
+              <div class="gap">
+                <span class="gap-text"><b>Gift card balance</b><small>"How do I check my gift card?"</small></span>
+                <span class="chip gap-add"><svg><use href="#i-upload"/></svg>Add documents</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         11. PRICING (per-plan document and message limits not published yet)
+    ================================================================= -->
+    <section id="pricing" class="section" aria-labelledby="pricing-title">
+      <div class="wrap">
+        <h2 id="pricing-title" class="display-xl">Start small. Scale as your questions grow.</h2>
+        <div class="cells md:grid-cols-3 mt-10">
+          <article class="cell">
+            <h3 class="headline">Starter</h3>
+            <p class="price">Free</p>
+            <p class="mt-2 text-[14px] text-ink-subtle">For one site getting started with grounded answers.</p>
+            <a href="/app#signup" class="btn btn-secondary mt-6">Start free</a>
+            <ul class="plan-list">
+              <li>Knowledge Base and RAG Studio</li>
+              <li>Playground with sources for every answer</li>
+              <li>One embedded widget</li>
+            </ul>
+          </article>
+          <article class="cell cell-featured">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="headline">Growth</h3>
+              <span class="badge">Recommended</span>
+            </div>
+            <p class="price">$20<span>/ month</span></p>
+            <p class="mt-2 text-[14px] text-ink-subtle">For teams with more documents and more questions.</p>
+            <a href="/app#signup" class="btn btn-primary mt-6">Choose Growth</a>
+            <ul class="plan-list">
+              <li>Everything in Starter</li>
+              <li>Higher document and message limits</li>
+            </ul>
+          </article>
+          <article class="cell">
+            <h3 class="headline">Enterprise</h3>
+            <p class="price">Custom</p>
+            <p class="mt-2 text-[14px] text-ink-subtle">For organisations with security reviews and high volume.</p>
+            <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq%20Enterprise%20plan" class="btn btn-secondary mt-6">Talk to us</a>
+            <ul class="plan-list">
+              <li>Everything in Growth</li>
+              <li>Price and limits set with you</li>
+              <li>Talk to us and we'll send an access code to activate your plan</li>
+              <li>Optional hands-on setup help</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         12. FAQ
+    ================================================================= -->
+    <section id="faq" class="section" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <h2 id="faq-title" class="display-xl">Questions buyers ask us.</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Will it make things up?</summary>
+            <div class="faq-body">Paviq answers from passages retrieved from your knowledge base and is instructed to say when the answer isn't there. You can check this yourself: the Playground shows the passages behind every answer before you go live, and the knowledge gaps report lists the topics it couldn't answer once it's on your site.</div>
+          </details>
+          <details class="faq-item">
+            <summary>What happens to our documents and data?</summary>
+            <div class="faq-body">Your documents are kept in their own collection, separate from other customers', and deleting one removes it from your assistant's answers. The widget loads only on websites you add; requests from anywhere else are refused. Conversations are kept for 90 days after their last message and then deleted, and you can delete any of them sooner in the studio. To write each answer, the question and the matching passages are sent to the answer model, which runs on Groq.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Which file types can I upload?</summary>
+            <div class="faq-body">PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Markdown and plain text. You can also paste text directly, and organise everything into folders and tags.</div>
+          </details>
+          <details class="faq-item">
+            <summary>How long does setup take?</summary>
+            <div class="faq-body">Three steps, and the only code is one script tag. Upload your documents, try a few questions in the Playground, then add your website to the allowed list and paste the tag. Documents you add and settings you change later reach your site without touching the code again.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Do I have to change any settings?</summary>
+            <div class="faq-body">No. The defaults work for most documents, and Auto mode writes the assistant's prompt from your knowledge base. Chunking, embedding models, retrieval and the prompt are there for when you want more control.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Does it work in other languages?</summary>
+            <div class="faq-body">Gemma-2 embeddings are multilingual, while the all-MiniLM models are tuned for English, so pick the model that matches your content in RAG Studio.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Can I control what it says?</summary>
+            <div class="faq-body">Yes. Set the assistant's name, role, tone and custom instructions, or auto-generate a prompt from your knowledge base. You can also limit answers to specific folders or tags.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Do I need engineers to set it up?</summary>
+            <div class="faq-body">No. Uploading documents and changing settings happen in the studio, with no code. Embedding is a single script tag that anyone who can edit your site can paste.</div>
+          </details>
+          <details class="faq-item">
+            <summary>How is it priced?</summary>
+            <div class="faq-body">Starter is free. Growth is $20 a month. Enterprise is priced with you: talk to us, and once your plan is agreed we send you an access code to activate it.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         13. FINAL CTA
+    ================================================================= -->
+    <section id="contact" class="closing" aria-labelledby="cta-title">
+      <div class="band">
+        <h2 id="cta-title" class="closing-title"><span class="closing-line">Your docs.</span> <span class="closing-line">Your rules.</span></h2>
+        <div class="closing-foot">
+          <p class="lead">Build your docs chatbot free. Upload a few documents, try the answers, and paste one script tag when you're happy.</p>
+          <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+            <a href="/app#signup" class="btn btn-primary btn-lg">Start free <svg><use href="#i-arrow-right"/></svg></a>
+            <a href="mailto:nishant.officialpost@gmail.com?subject=Paviq" class="btn btn-secondary btn-lg">Talk to us</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- ================================================================
+       FOOTER
+       Changelog, Privacy and Terms links return once those pages exist.
+       The status line asks /health/db (database and vector store) once, as the footer nears view.
+  ================================================================= -->
+  <footer class="site-footer">
+    <nav class="footer-links" aria-label="Footer">
+      <ul>
+        <li><a href="/docs#api"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>API reference</a></li>
+        <li><a href="#faq"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>FAQ</a></li>
+        <li><a href="mailto:nishant.officialpost@gmail.com"><span class="box" aria-hidden="true">[<span class="box-fill"></span>]</span>Contact</a></li>
+        <li class="footer-status" id="footer-status" data-state="checking">
+          <span class="status-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span><span class="sr-only">Service status: </span><span id="footer-status-label">Checking</span></span>
+        </li>
+      </ul>
+    </nav>
+    <div class="footer-controls" role="group" aria-label="Theme and page">
+      <button type="button" id="theme-cycle" data-current="system" aria-label="Theme: System. Switch to Light">
+        <svg class="ic-system" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="2.5" width="12.5" height="8.5" /><path d="M5 13.75h6M8 11v2.75" /></svg>
+        <svg class="ic-light" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.5" /><path d="M8 1.25v2M8 12.75v2M1.25 8h2M12.75 8h2M3.2 3.2l1.45 1.45M11.35 11.35l1.45 1.45M12.8 3.2l-1.45 1.45M4.65 11.35L3.2 12.8" /></svg>
+        <svg class="ic-dark" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z" stroke-linejoin="round" /></svg>
+      </button>
+      <a href="#top" aria-label="Back to top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5V2.75M3.75 7L8 2.75 12.25 7" /></svg></a>
+    </div>
+    <p class="footer-copy">&copy;<span id="year">2026</span> Paviq</p>
+    <div class="footer-mark" id="footer-mark">
+        <svg class="wordmark-art" viewBox="0 0 126 48" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">
+          <defs>
+            <pattern id="wm-hatch" width="0.8" height="0.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="0.8" /></pattern>
+          </defs>
+          <g class="wm-letter" style="--i:0">
+            <path class="wm-fill" fill-rule="evenodd" d="M0 12 L24 12 L24 42 L6 42 L6 48 L0 48 Z M6 18 L18 18 L18 36 L6 36 Z" />
+            <path class="wm-line wm-guide" pathLength="1" d="M6 24 L18 24" />
+            <path class="wm-line" pathLength="1" d="M0 12 L24 12 L24 42 L6 42 L6 48 L0 48 Z M6 18 L18 18 L18 36 L6 36 Z" />
+            <rect class="wm-node" style="--at:0.000" x="-0.35" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.133" x="23.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.300" x="23.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.400" x="5.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.433" x="5.65" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.467" x="-0.35" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.667" x="5.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.733" x="17.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.833" x="17.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.900" x="5.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.150" x="5.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.550" x="17.65" y="23.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:1">
+            <path class="wm-fill" fill-rule="evenodd" d="M30 12 L54 12 L54 42 L30 42 L30 24 L48 24 L48 18 L30 18 Z M36 30 L48 30 L48 36 L36 36 Z" />
+            <path class="wm-line" pathLength="1" d="M30 12 L54 12 L54 42 L30 42 L30 24 L48 24 L48 18 L30 18 Z M36 30 L48 30 L48 36 L36 36 Z" />
+            <rect class="wm-node" style="--at:0.000" x="29.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.133" x="53.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.300" x="53.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.433" x="29.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.533" x="29.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.633" x="47.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.667" x="47.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.767" x="29.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.800" x="35.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.867" x="47.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.900" x="47.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.967" x="35.65" y="35.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:2">
+            <path class="wm-fill" fill-rule="evenodd" d="M60 12 L66 12 L66 30 L72 36 L78 30 L78 12 L84 12 L84 33 L75 42 L69 42 L60 33 Z" />
+            <path class="wm-line" pathLength="1" d="M60 12 L66 12 L66 30 L72 36 L78 30 L78 12 L84 12 L84 33 L75 42 L69 42 L60 33 Z" />
+            <rect class="wm-node" style="--at:0.000" x="59.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.043" x="65.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.173" x="65.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.235" x="71.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.296" x="77.65" y="29.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.426" x="77.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.469" x="83.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.621" x="83.65" y="32.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.713" x="74.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.756" x="68.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.848" x="59.65" y="32.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:3">
+            <path class="wm-fill" fill-rule="evenodd" d="M90 12 L96 12 L96 42 L90 42 Z M90 0 L96 0 L96 6 L90 6 Z" />
+            <path class="wm-line" pathLength="1" d="M90 12 L96 12 L96 42 L90 42 Z M90 0 L96 0 L96 6 L90 6 Z" />
+            <rect class="wm-node" style="--at:0.000" x="89.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.062" x="95.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.375" x="95.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.438" x="89.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.750" x="89.65" y="-0.35" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.812" x="95.65" y="-0.35" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.875" x="95.65" y="5.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.938" x="89.65" y="5.65" width="0.7" height="0.7" />
+          </g>
+          <g class="wm-letter" style="--i:4">
+            <path class="wm-fill" fill-rule="evenodd" d="M102 12 L126 12 L126 48 L120 48 L120 42 L102 42 Z M108 18 L120 18 L120 36 L108 36 Z" />
+            <path class="wm-line wm-guide" pathLength="1" d="M108 24 L120 24" />
+            <path class="wm-line" pathLength="1" d="M102 12 L126 12 L126 48 L120 48 L120 42 L102 42 Z M108 18 L120 18 L120 36 L108 36 Z" />
+            <rect class="wm-node" style="--at:0.000" x="101.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.133" x="125.65" y="11.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.333" x="125.65" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.367" x="119.65" y="47.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.400" x="119.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.500" x="101.65" y="41.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.667" x="107.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.733" x="119.65" y="17.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.833" x="119.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.900" x="107.65" y="35.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.150" x="107.65" y="23.65" width="0.7" height="0.7" />
+            <rect class="wm-node" style="--at:0.550" x="119.65" y="23.65" width="0.7" height="0.7" />
+          </g>
+        </svg>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Signed-in visitors: swap the nav CTAs for a way back into the studio
+      if (localStorage.getItem("paviq_access_token")) {
+        const signin = document.getElementById("nav-signin-link");
+        const start = document.getElementById("nav-start-link");
+        if (signin) signin.classList.add("hidden");
+        if (start) { start.textContent = "Open studio"; start.setAttribute("href", "/app"); }
+      }
+      const year = document.getElementById("year");
+      if (year) year.textContent = new Date().getFullYear();
+
+      // Footer: theme switch (System -> Light -> Dark)
+      const themeBtn = document.getElementById("theme-cycle");
+      const THEMES = ["system", "light", "dark"];
+      const THEME_NAMES = { system: "System", light: "Light", dark: "Dark" };
+      function renderTheme() {
+        const cur = window.paviqTheme ? window.paviqTheme.get() : "system";
+        const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+        themeBtn.dataset.current = cur;
+        themeBtn.setAttribute("aria-label", `Theme: ${THEME_NAMES[cur]}. Switch to ${THEME_NAMES[next]}`);
+      }
+      if (themeBtn && window.paviqTheme) {
+        themeBtn.addEventListener("click", () => {
+          const cur = window.paviqTheme.get();
+          window.paviqTheme.set(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+          renderTheme();
+        });
+        renderTheme();
+      }
+
+      // Footer: live status (the API, its database and its vector store), asked once when the footer nears view
+      const status = document.getElementById("footer-status");
+      const statusLabel = document.getElementById("footer-status-label");
+      let statusAsked = false;
+      function setStatus(state, label) { status.dataset.state = state; statusLabel.textContent = label; }
+      function askStatus() {
+        if (statusAsked || !status) return;
+        statusAsked = true;
+        const ctl = "AbortController" in window ? new AbortController() : null;
+        const timer = ctl && setTimeout(() => ctl.abort(), 8000);
+        fetch("/health/db", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+          .then((r) => (r.ok ? setStatus("ok", "Normal") : setStatus("degraded", "Degraded")))
+          .catch((e) => (e && e.name === "AbortError" ? setStatus("degraded", "Degraded") : setStatus("offline", "Offline")))
+          .finally(() => timer && clearTimeout(timer));
+      }
+
+      // Footer: the wordmark draws itself as the visitor scrolls down to it (static under reduced motion)
+      const mark = document.getElementById("footer-mark");
+      const art = mark && mark.querySelector("svg");
+      function sizeHatch() {
+        const w = art.getBoundingClientRect().width;
+        if (!w) return;
+        const unit = 126 / w;                       // viewBox units per CSS pixel
+        const gap = (4.5 * unit).toFixed(3);        // a hatch line every ~4.5px at any size
+        const pattern = art.querySelector("pattern");
+        pattern.setAttribute("width", gap);
+        pattern.setAttribute("height", gap);
+        pattern.querySelector("line").setAttribute("y2", gap);
+        mark.style.setProperty("--wm-hairline", `${unit.toFixed(4)}px`);
+      }
+      // The observer's first report comes after the page's own first layout. Measuring here,
+      // mid-parse, forced that whole layout early: up to 0.7 s on a slow phone.
+      if (art) {
+        if ("ResizeObserver" in window) new ResizeObserver(sizeHatch).observe(art);
+        else sizeHatch();
+      }
+      const footer = document.querySelector(".site-footer");
+      if ("IntersectionObserver" in window) {
+        const wantsMotion = mark && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+        if (wantsMotion) mark.dataset.armed = "";
+        new IntersectionObserver((entries, io) => {
+          if (entries.some((e) => e.isIntersecting)) { askStatus(); io.disconnect(); }
+        }, { rootMargin: "300px 0px" }).observe(footer);
+        if (wantsMotion) {
+          // Start only once the drawing is (nearly) all on screen, so the whole of it is seen; reset when it has
+          // left the screen, so it draws again the next time the visitor scrolls down to it
+          new IntersectionObserver((entries) => {
+            const e = entries[entries.length - 1];
+            const inView = e.intersectionRatio >= 0.9 || e.intersectionRect.height >= window.innerHeight * 0.6;
+            if (inView && !mark.hasAttribute("data-play")) mark.dataset.play = "";
+            else if (!e.isIntersecting) delete mark.dataset.play;
+          }, { threshold: [0, 0.25, 0.5, 0.75, 0.9, 1] }).observe(mark);
+        }
+      } else {
+        askStatus();
+      }
+
+      // Mobile menu
+      const menuBtn = document.getElementById("mobile-menu-btn");
+      const menu = document.getElementById("mobile-menu");
+      function setMenu(open) {
+        menu.hidden = !open;
+        menuBtn.setAttribute("aria-expanded", String(open));
+        menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+        menuBtn.querySelector("use").setAttribute("href", open ? "#i-x" : "#i-menu");
+      }
+      menuBtn.addEventListener("click", () => setMenu(menu.hidden));
+      menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !menu.hidden) { setMenu(false); menuBtn.focus(); }
+      });
+
+      // Code tabs (WAI-ARIA tabs: arrows, Home, End)
+      const tabs = Array.from(document.querySelectorAll(".code-tab"));
+      function selectTab(tab, focus) {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute("aria-selected", String(on));
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => selectTab(tab, false));
+        tab.addEventListener("keydown", (e) => {
+          const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+          if (!(e.key in map)) return;
+          e.preventDefault();
+          selectTab(tabs[(map[e.key] + tabs.length) % tabs.length], true);
+        });
+      });
+
+      // Copy: copies the snippet of whichever platform tab is open
+      const copyBtn = document.getElementById("copy-btn");
+      const copyLabel = document.getElementById("copy-label");
+      const copyIcon = document.getElementById("copy-icon");
+      let copyTimer;
+      copyBtn.addEventListener("click", async () => {
+        const panel = document.querySelector(".code-panel:not([hidden]) code");
+        const snippet = panel ? panel.textContent.trim() : "";
+        try {
+          await navigator.clipboard.writeText(snippet);
+          copyLabel.textContent = "Copied";
+          copyIcon.querySelector("use").setAttribute("href", "#i-check");
+        } catch (err) {
+          copyLabel.textContent = "Press Ctrl+C to copy";
+          const range = document.createRange();
+          range.selectNodeContents(panel);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyLabel.textContent = "Copy";
+          copyIcon.querySelector("use").setAttribute("href", "#i-copy");
+        }, 2200);
+      });
+
+      // AI prompt: the studio build writes it to /static/studio/ai-prompt.md from
+      // studio/src/lib/agent-prompt.ts, with a stand-in address this page swaps for its own
+      const aiBtn = document.getElementById("ai-prompt-btn");
+      const aiLabel = document.getElementById("ai-prompt-label");
+      const aiIcon = document.getElementById("ai-prompt-icon").querySelector("use");
+      const AI_ORIGIN = "https://paviq-server.invalid";
+      let aiText = null;
+      let aiLoading = null;
+      function loadPrompt() {
+        if (!aiLoading) {
+          aiLoading = fetch("/static/studio/ai-prompt.md", { cache: "no-cache" })
+            .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+            .then((t) => (aiText = t.split(AI_ORIGIN).join(location.origin)))
+            .catch((err) => { aiLoading = null; throw err; });
+        }
+        return aiLoading;
+      }
+      (window.requestIdleCallback || setTimeout)(() => loadPrompt().catch(() => {}));
+      let aiTimer;
+      aiBtn.addEventListener("click", async () => {
+        if (aiBtn.dataset.fallback) { location.href = "/docs#ai-prompt"; return; }
+        try {
+          // Already fetched: copy inside the click, which every browser allows
+          if (aiText) await navigator.clipboard.writeText(aiText);
+          else if (window.ClipboardItem && navigator.clipboard.write) {
+            await navigator.clipboard.write([new ClipboardItem({ "text/plain": loadPrompt().then((t) => new Blob([t], { type: "text/plain" })) })]);
+          } else await navigator.clipboard.writeText(await loadPrompt());
+          aiLabel.textContent = "Copied. Paste it into your AI tool";
+          aiIcon.setAttribute("href", "#i-check");
+        } catch (err) {
+          aiLabel.textContent = "Couldn't copy. Open it in the docs";
+          aiIcon.setAttribute("href", "#i-arrow-right");
+          aiBtn.dataset.fallback = "1";
+        }
+        clearTimeout(aiTimer);
+        aiTimer = setTimeout(() => {
+          delete aiBtn.dataset.fallback;
+          aiLabel.textContent = "Copy prompt for AI coding tools";
+          aiIcon.setAttribute("href", "#i-copy");
+        }, 4000);
+      });
+
+      // Corner bubble: squeeze the chat window into the bubble and back
+      const chatWindow = document.getElementById("demo-chat-window");
+      const bubbleToggle = document.getElementById("corner-bubble-toggle");
+      const bubbleLabel = document.getElementById("corner-bubble-label");
+      const bubbleIcon = document.getElementById("corner-bubble-icon");
+      function setChatOpen(open) {
+        chatWindow.classList.toggle("is-squeezed", !open);
+        bubbleToggle.setAttribute("aria-expanded", String(open));
+        bubbleLabel.textContent = open ? "Close assistant" : "Open assistant";
+        bubbleIcon.querySelector("use").setAttribute("href", open ? "#i-x" : "#i-chat");
+      }
+      bubbleToggle.addEventListener("click", () => setChatOpen(chatWindow.classList.contains("is-squeezed")));
+
+      // "See it answer": scroll to the demo and make sure the chat is open
+      document.getElementById("btn-scroll-demo").addEventListener("click", () => {
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.getElementById("demo").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+        setChatOpen(true);
+        setTimeout(() => document.getElementById("demo-input").focus({ preventScroll: true }), 400);
+      });
+
+      // Demo chat: canned sample answers (no backend call)
+      const demoInput = document.getElementById("demo-input");
+      const demoSend = document.getElementById("demo-send");
+      const demoReset = document.getElementById("demo-reset");
+      const chatMessages = document.getElementById("chat-messages");
+      const initialHTML = chatMessages.innerHTML;
+
+      function appendMessage(text, isUser) {
+        const el = document.createElement("div");
+        el.className = isUser ? "msg msg-user" : "msg msg-bot";
+        el.textContent = text;
+        if (!isUser) {
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+          meta.textContent = "Sample answer";
+          el.appendChild(meta);
+        }
+        chatMessages.appendChild(el);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function sampleReply(query) {
+        const q = query.toLowerCase();
+        if (q.includes("next")) {
+          return "Add the Paviq script tag to app/layout.tsx with next/script and strategy=\"afterInteractive\". The Next.js tab next to this demo has the full snippet.";
+        }
+        if (q.includes("file") || q.includes("upload") || q.includes("pdf")) {
+          return "You can upload PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Markdown and plain-text files, or paste text directly, then organise them into folders and tags.";
+        }
+        if (q.includes("fast") || q.includes("live") || q.includes("long") || q.includes("setup") || q.includes("set up")) {
+          return "Three steps: upload your documents, test the answers in the Playground and adjust the settings if you want, then add your website to the allowed list and paste one script tag. Later changes reach your site without new code.";
+        }
+        if (q.includes("setting") || q.includes("config") || q.includes("tune") || q.includes("change") || q.includes("control")) {
+          return "Yes. Keep the defaults or choose how documents are split, which embedding model matches questions to passages, how many passages each answer uses, and the assistant's name, role and tone.";
+        }
+        if (q.includes("accura") || q.includes("trust") || q.includes("make things up") || q.includes("wrong")) {
+          return "I answer only from the passages I find in your documents, and the Playground shows which ones I used. When your documents don't cover a question, I say so instead of guessing.";
+        }
+        return "On your site, I'd answer this from the documents in your knowledge base and link the sources I used. This demo only has sample answers, so sign up to try it on your own documents.";
+      }
+
+      function handleSend() {
+        const query = demoInput.value.trim();
+        if (!query) return;
+        appendMessage(query, true);
+        demoInput.value = "";
+        setTimeout(() => appendMessage(sampleReply(query), false), 400);
+      }
+
+      demoSend.addEventListener("click", handleSend);
+      demoInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleSend(); });
+      demoReset.addEventListener("click", () => { chatMessages.innerHTML = initialHTML; });
+      document.querySelectorAll(".suggestion-chip").forEach((chip) => {
+        chip.addEventListener("click", () => { demoInput.value = chip.textContent.trim(); handleSend(); });
+      });
+
+      // Use cases: vertical WAI-ARIA tabs (arrows, Home, End)
+      const ucTabs = Array.from(document.querySelectorAll(".uc-tab"));
+      function selectUseCase(tab, focus) {
+        ucTabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute("aria-selected", String(on));
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      ucTabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => selectUseCase(tab, false));
+        tab.addEventListener("keydown", (e) => {
+          const map = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: ucTabs.length - 1 };
+          if (!(e.key in map)) return;
+          e.preventDefault();
+          selectUseCase(ucTabs[(map[e.key] + ucTabs.length) % ucTabs.length], true);
+        });
+      });
+
+      // RAG Studio board: Defaults / Yours. landing-motion.js flips it once when it scrolls in.
+      const tune = document.getElementById("tune");
+      if (tune) {
+        const segs = Array.from(tune.querySelectorAll(".seg button"));
+        tune.setState = (state) => {
+          tune.dataset.state = state;
+          segs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === state)));
+        };
+        segs.forEach((b) => b.addEventListener("click", () => { tune.dataset.touched = ""; tune.setState(b.dataset.set); }));
+      }
+
+      // Metrics heatmap: an example week, busiest in office hours (fixed pattern, not real data)
+      const heat = document.getElementById("heat");
+      if (heat) {
+        let seed = 7;
+        const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const cells = [];
+        for (let d = 0; d < 7; d++) {
+          for (let h = 0; h < 24; h++) {
+            const weekend = d >= 5;
+            let v = h >= 9 && h <= 17 ? 0.75 : h >= 7 && h <= 21 ? 0.4 : 0.08;
+            if (h === 13) v -= 0.2;
+            if (weekend) v *= 0.45;
+            v += (rand() - 0.5) * 0.35;
+            const level = Math.max(0, Math.min(5, Math.round(v * 5)));
+            cells.push(`<i class="l${level}"></i>`);
+          }
+        }
+        heat.innerHTML = cells.join("");
+      }
+
+      // Hero: a wire from the highlighted passage to the answer's citation. Measured in the
+      // observer's first report (after the page's own layout), and again whenever the stage resizes.
+      const stage = document.getElementById("hero-stage");
+      const wire = document.getElementById("hs-wire");
+      function drawWire() {
+        const mark = document.getElementById("hs-mark");
+        const answer = document.getElementById("hs-answer");
+        if (!stage || !wire || !mark || !answer) return;
+        const box = wire.getBoundingClientRect();
+        if (!box.width) return;
+        const m = mark.getBoundingClientRect();
+        const a = answer.getBoundingClientRect();
+        const side = a.left > m.right; // answer beside the passage (wide) or below it (narrow)
+        let d, x2, y2;
+        if (side) {
+          const x1 = m.right - box.left;
+          const y1 = m.top + m.height / 2 - box.top;
+          x2 = a.left - box.left;
+          y2 = a.top + Math.min(a.height / 2, 26) - box.top;
+          d = `M${x1} ${y1} C ${x1 + (x2 - x1) * 0.55} ${y1}, ${x2 - (x2 - x1) * 0.55} ${y2}, ${x2} ${y2}`;
+        } else {
+          // Stacked: out of the passage into the left gutter, down past the widget, in to the answer's edge
+          const doc = mark.closest(".hs-doc").getBoundingClientRect();
+          const gx = Math.max(6, (doc.left - box.left) / 2);
+          const r = Math.min(12, gx);
+          const x1 = m.left - box.left;
+          const y1 = m.top + Math.min(m.height / 2, 14) - box.top;
+          x2 = a.left - box.left;
+          y2 = a.top + Math.min(a.height / 2, 24) - box.top;
+          d = `M${x1} ${y1} H ${gx + r} Q ${gx} ${y1} ${gx} ${y1 + r} V ${y2 - r} Q ${gx} ${y2} ${gx + r} ${y2} H ${x2}`;
+        }
+        wire.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+        wire.querySelector("path").setAttribute("d", d);
+        const dot = wire.querySelector("circle");
+        dot.setAttribute("cx", x2);
+        dot.setAttribute("cy", y2);
+        wire.dispatchEvent(new CustomEvent("wire:drawn"));
+      }
+      if (stage && "ResizeObserver" in window) new ResizeObserver(drawWire).observe(stage);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWire);
+
+      // Nav: mark the link of the section in view
+      const navLinks = Array.from(document.querySelectorAll('.side-links a[href^="#"], .menu-links a[href^="#"]'));
+      const spied = Array.from(new Set(navLinks.map((a) => a.getAttribute("href"))))
+        .map((h) => document.querySelector(h)).filter(Boolean);
+      if ("IntersectionObserver" in window && spied.length) {
+        const spy = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            const href = "#" + e.target.id;
+            navLinks.forEach((a) => {
+              if (a.getAttribute("href") === href) a.setAttribute("aria-current", "location");
+              else a.removeAttribute("aria-current");
+            });
+          });
+        }, { rootMargin: "-45% 0px -50% 0px" });
+        spied.forEach((s) => spy.observe(s));
+      }
+    })();
+  </script>
+</body>
+</html>

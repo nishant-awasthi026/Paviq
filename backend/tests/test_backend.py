@@ -20,7 +20,7 @@ if str(BACKEND_DIR) not in sys.path:
 os.environ.setdefault("JWT_SECRET_KEY", "test-only-secret-not-for-production")
 
 import services.auth.security as auth_security
-from app import create_app
+from app import STUDIO_BUILD, create_app
 from routes import get_kb_manager
 from services.auth.db import UserRepository, get_user_repository
 from services.knowledge_base.manager import KnowledgeBaseManager
@@ -2056,14 +2056,18 @@ def test_time_saved_uses_the_owners_own_minutes(test_client: TestClient) -> None
 
 def test_docs_page_replaces_swagger(test_client: TestClient) -> None:
     """/docs is the written documentation; the generated API explorers are not served."""
+    for hidden in ("/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+        assert test_client.get(hidden).status_code == 404, hidden
+
     docs = test_client.get("/docs")
+    if not (STUDIO_BUILD / "docs.html").exists():
+        # A fresh clone: the docs page is built with the studio (npm run build in frontend/studio)
+        assert docs.status_code == 503 and "npm run build" in docs.text
+        pytest.skip("the studio isn't built, so its docs page can't be checked")
     assert docs.status_code == 200
     assert "text/html" in docs.headers["content-type"]
     assert "<title>Paviq Docs</title>" in docs.text and "swagger" not in docs.text.lower()
     assert docs.headers["cache-control"] == "no-cache"
-
-    for hidden in ("/redoc", "/openapi.json", "/docs/oauth2-redirect"):
-        assert test_client.get(hidden).status_code == 404, hidden
 
     # The generic prompt for AI coding tools ships with the build, for the landing page's button
     prompt = test_client.get("/static/studio/ai-prompt.md")

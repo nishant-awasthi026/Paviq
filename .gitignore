@@ -21,9 +21,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Node tooling (tools/landing-css builds frontend/landing.css; studio/ builds frontend/studio/)
+# Node tooling and build output: frontend/studio builds into frontend/public/studio
 node_modules/
 dist/
+frontend/public/studio/
 *.log
 
 # Local AI-assistant and design-tool files: not part of the app

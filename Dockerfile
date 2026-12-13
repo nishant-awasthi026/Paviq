@@ -6,6 +6,16 @@
 # Settings and secrets come from the environment at run time (never baked in): JWT_SECRET_KEY,
 # MONGODB_URI, Qdrant_Cluster_Endpoint, Qdrant_API, GroqAPI, and the optional ones in .env.
 # The volume keeps uploaded files, RAG settings and the downloaded embedding models across restarts.
+
+# Stage 1: build the studio (React + Vite) from frontend/studio into frontend/public/studio
+FROM node:24-slim AS studio
+WORKDIR /src/frontend/studio
+COPY frontend/studio/package.json frontend/studio/package-lock.json ./
+RUN npm ci
+COPY frontend/studio/ ./
+RUN npm run build
+
+# Stage 2: the server, with the static files and the studio build
 FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -23,7 +33,8 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0 \
  && pip install -r requirements.txt
 
 COPY backend ./backend
-COPY frontend ./frontend
+COPY frontend/public ./frontend/public
+COPY --from=studio /src/frontend/public/studio ./frontend/public/studio
 
 RUN useradd --create-home --uid 10001 paviq \
  && mkdir -p /app/backend/data \

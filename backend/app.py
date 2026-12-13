@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.types import Scope
 from pymongo.errors import ConfigurationError, ConnectionFailure
@@ -22,7 +22,9 @@ from services.auth.security import require_jwt_secret
 from services.db_errors import MONGODB, OFFLINE, QDRANT, UNREACHABLE, classify_outage, describe_db_error
 from services.knowledge_base.manager import KnowledgeBaseManager
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+# What the browser loads: the landing page, the chat widget and, once built, the studio
+PUBLIC_DIR = Path(__file__).resolve().parent.parent / "frontend" / "public"
+STUDIO_BUILD = PUBLIC_DIR / "studio"  # written by `npm run build` in frontend/studio
 logger = logging.getLogger("uvicorn.error")
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
@@ -120,7 +122,7 @@ def create_app() -> FastAPI:
         version="1.0.0",
         description="Knowledge base, RAG settings, the studio Playground, the website widget and its metrics.",
         # No Swagger UI, ReDoc or OpenAPI schema on the public server: /docs is the written
-        # documentation (frontend/studio/docs.html), which covers the REST API too.
+        # documentation (the studio build's docs.html), which covers the REST API too.
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
@@ -153,22 +155,30 @@ def create_app() -> FastAPI:
     app.include_router(metrics_router)
     app.include_router(public_router)
 
-    if FRONTEND_DIR.exists():
-        app.mount("/static", CachedStaticFiles(directory=str(FRONTEND_DIR)), name="static")
+    if PUBLIC_DIR.exists():
+        app.mount("/static", CachedStaticFiles(directory=str(PUBLIC_DIR)), name="static")
+
+        def studio_page(name: str) -> Response:
+            # The studio's pages come from its build; a fresh clone has none until it is built
+            page = STUDIO_BUILD / name
+            if not page.exists():
+                return PlainTextResponse(
+                    "The studio isn't built yet. Run `npm install` and `npm run build` in frontend/studio.",
+                    status_code=503,
+                )
+            return FileResponse(page, headers={"Cache-Control": "no-cache"})
 
         @app.get("/", include_in_schema=False)
         def serve_landing() -> FileResponse:
-            return FileResponse(FRONTEND_DIR / "landing.html", headers={"Cache-Control": "no-cache"})
+            return FileResponse(PUBLIC_DIR / "landing.html", headers={"Cache-Control": "no-cache"})
 
         @app.get("/app", include_in_schema=False)
-        def serve_ui() -> FileResponse:
-            # The studio, built from studio/ by `npm run build` into frontend/studio/
-            return FileResponse(FRONTEND_DIR / "studio" / "index.html", headers={"Cache-Control": "no-cache"})
+        def serve_ui() -> Response:
+            return studio_page("index.html")  # the studio (React)
 
         @app.get("/docs", include_in_schema=False)
-        def serve_docs() -> FileResponse:
-            # The documentation page, built from studio/docs.html alongside the studio
-            return FileResponse(FRONTEND_DIR / "studio" / "docs.html", headers={"Cache-Control": "no-cache"})
+        def serve_docs() -> Response:
+            return studio_page("docs.html")  # the documentation, built alongside the studio
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
